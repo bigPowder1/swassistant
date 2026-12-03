@@ -6,7 +6,8 @@
   checksum), then **Restart to update** at the bottom left installs it and opens SwAssistant again. Or it
   installs the next time you quit SwAssistant. It never closes SolidWorks: with the SwAssistant pane open, the
   update waits until SolidWorks is closed. The *Check for updates* switch in Settings turns it off.
-- The SolidWorks task pane no longer gets stuck on "Starting SwAssistant".
+- If SwAssistant is briefly busy and the parameter sheet can't load, it now says so and tries again by itself,
+  instead of showing "Failed to fetch" and an empty sheet.
 
 ## 0.1.0-beta.1
 
