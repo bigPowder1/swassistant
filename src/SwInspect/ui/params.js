@@ -52,12 +52,22 @@ export function initParams(c) {
   });
 }
 
+// A failed load (the server busy or restarting) retries by itself, a little later each time, instead of
+// leaving the sheet empty until something else reloads it.
+let retry = null, retries = 0;
 async function load() {
+  clearTimeout(retry);
   try {
     view = await api('/api/sheet');
+    retries = 0;
   } catch (e) {
+    if (e.offline && retries < 8) {
+      retry = setTimeout(load, Math.min(10000, 1000 * 2 ** retries++));
+      $('#sheet-model').textContent = 'Couldn’t reach SwAssistant. Trying again…';
+      return;   // keep showing the rows it has
+    }
     view = null;
-    $('#sheet-model').textContent = e.message;
+    $('#sheet-model').textContent = `Couldn’t load the parameter sheet: ${e.message} Reload the page (F5) to try again.`;
   }
   render();
 }

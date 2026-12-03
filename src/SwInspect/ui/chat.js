@@ -268,7 +268,7 @@ async function apply(p) {
     else if (r.status === 'applied' && r.result?.failed?.length) toast(`Applied ${r.result.set?.length ?? p.changes.length - r.result.failed.length} of ${p.changes.length} changes. Not set: ${why(r.result.failed.join('; '))}. Undo puts the rest back.`, 'error', { label: 'Undo', run: () => undo(p) });
     else if (r.status === 'applied') toast(`${appliedText(p)} Save in SolidWorks when you're happy.`, 'ok', { label: 'Undo', run: () => undo(p) });
   } catch (e) {
-    toast(e instanceof TypeError ? `Couldn't apply ${nameOf(p)}: SwAssistant didn't answer. Check the model in SolidWorks before trying again.`
+    toast(e.offline ? `Couldn't apply ${nameOf(p)}: SwAssistant didn't answer. Check the model in SolidWorks before trying again.`
       : `Couldn't apply ${nameOf(p)}: ${why(e.message)}. SolidWorks is unchanged.`, 'error');
   }
   loadProposals();

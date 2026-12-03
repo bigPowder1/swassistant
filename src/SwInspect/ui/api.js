@@ -12,7 +12,9 @@ export async function api(path, body, method) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(path, opts);
+  let res;
+  try { res = await fetch(path, opts); }
+  catch { throw Object.assign(new Error('SwAssistant didn’t answer. It may be busy or restarting.'), { offline: true }); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `${res.status} ${res.statusText}`);
   return data;
