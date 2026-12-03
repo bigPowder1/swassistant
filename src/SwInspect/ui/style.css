@@ -181,6 +181,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .status span,.sees span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .status .dot{width:6px;height:6px;margin:0 5px;border-radius:50%;background:var(--ink-3);flex:none}
 .status.ok .dot{background:var(--ok)} .status.warn .dot{background:var(--warn)} .status.off .dot{background:var(--bad)}
+.status.update{font-weight:500} .status.update .dot{background:var(--sky)}
 .sees{color:var(--ink-2);font-size:12.5px}
 .sees .i{color:var(--ink-3)}
 .sees.warn{color:var(--ink)} .sees.warn .i{color:var(--warn)}

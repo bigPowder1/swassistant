@@ -151,29 +151,140 @@ namespace SwAssistant.Common
         }
 
         // --- Updates ----------------------------------------------------------------------------------------
+        // Like s12studio: a newer release is downloaded in the background and checked against the release's
+        // .sha256 file; then "Restart to update" runs the installer silently over this copy and starts it again.
+        // Never while SolidWorks (or Claude) has SwAssistant's files open: then it waits until they're closed.
+
+        public sealed class Release { public string Version, Page, Installer, Checksum; }
+
+        // Installed copies update themselves (Inno Setup's uninstaller sits next to them); developer builds only
+        // say a new version exists.
+        public static bool CanAutoUpdate => File.Exists(Path.Combine(AppDir, "unins000.exe"));
+
+        // Where the list of releases comes from. SWASSISTANT_UPDATE_FEED points it at a test feed (BUILDING.md).
+        static string Feed => Environment.GetEnvironmentVariable("SWASSISTANT_UPDATE_FEED") is string f && f != ""
+            ? f : $"https://api.github.com/repos/{Repo}/releases?per_page=20";
 
         // The newest release newer than this one (pre-releases count while this is a pre-release), or null.
         // Only reads GitHub's public list of releases; sends nothing about the user or their models.
-        public static async Task<(string version, string url)?> CheckForUpdate()
+        public static async Task<Release> CheckForUpdate()
         {
             Change(p => p.LastCheck = DateTime.Now);
-            using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+            using (var http = Http(TimeSpan.FromSeconds(10)))
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd($"SwAssistant/{Version}");
                 http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-                var response = await http.GetAsync($"https://api.github.com/repos/{Repo}/releases?per_page=20").ConfigureAwait(false);
+                var response = await http.GetAsync(Feed).ConfigureAwait(false);
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;   // no releases published yet
                 response.EnsureSuccessStatusCode();
                 var json = JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
                 bool pre = Version.Contains("-");
                 var best = json.Cast<JObject>()
                     .Where(r => !(bool)r["draft"] && (pre || !(bool)r["prerelease"]))
-                    .Select(r => (version: ((string)r["tag_name"]).TrimStart('v', 'V'), url: (string)r["html_url"]))
-                    .Where(r => CompareVersions(r.version, Version) > 0)
-                    .OrderByDescending(r => r.version, System.Collections.Generic.Comparer<string>.Create(CompareVersions))
+                    .Select(r => new Release
+                    {
+                        Version = ((string)r["tag_name"]).TrimStart('v', 'V'),
+                        Page = (string)r["html_url"],
+                        Installer = Asset(r, "-win-x64-setup.exe"),
+                        Checksum = Asset(r, "-win-x64-setup.exe.sha256"),
+                    })
+                    .Where(r => CompareVersions(r.Version, Version) > 0)
+                    .OrderByDescending(r => r.Version, System.Collections.Generic.Comparer<string>.Create(CompareVersions))
                     .FirstOrDefault();
-                return best.version == null ? ((string, string)?)null : best;
+                return best;
             }
+        }
+
+        static string Asset(JObject release, string suffix) =>
+            (release["assets"] as JArray)?.Cast<JObject>().Select(a => (string)a["browser_download_url"])
+                .FirstOrDefault(u => u != null && u.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+        static HttpClient Http(TimeSpan timeout)
+        {
+            var http = new HttpClient { Timeout = timeout };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"SwAssistant/{Version}");
+            return http;
+        }
+
+        static string UpdatesDir => Folder(Path.Combine(DataDir, "updates"));
+        static string ReadyFile => Path.Combine(UpdatesDir, "ready.json");
+        sealed class Ready { public string Version, File, Page; }
+
+        // A downloaded, checked update newer than this copy: (version, installer path), or null. Clears out
+        // updates that are no longer newer (after the update installed).
+        public static (string version, string file)? ReadyUpdate
+        {
+            get
+            {
+                try
+                {
+                    if (!File.Exists(ReadyFile)) return null;
+                    var r = JsonConvert.DeserializeObject<Ready>(File.ReadAllText(ReadyFile));
+                    if (r?.Version != null && File.Exists(r.File) && CompareVersions(r.Version, Version) > 0) return (r.Version, r.File);
+                    foreach (var old in Directory.GetFiles(UpdatesDir)) try { File.Delete(old); } catch { }
+                }
+                catch { }
+                return null;
+            }
+        }
+
+        // Downloads the release's installer and checks it against its .sha256 file. Returns the installer's path.
+        public static async Task<string> DownloadUpdate(Release r)
+        {
+            if (ReadyUpdate is (string v, string ready) && v == r.Version) return ready;
+            if (r.Installer == null || r.Checksum == null) throw new InvalidOperationException($"Release {r.Version} has no installer to download.");
+            string file = Path.Combine(UpdatesDir, $"SwAssistant-{r.Version}-win-x64-setup.exe"), part = file + ".part";
+            using (var http = Http(TimeSpan.FromMinutes(10)))
+            {
+                string expected = (await http.GetStringAsync(r.Checksum).ConfigureAwait(false)).Trim().Split(' ', '\t')[0].ToLowerInvariant();
+                if (expected.Length != 64) throw new InvalidOperationException($"Release {r.Version}'s checksum file isn't a SHA-256.");
+                using (var response = await http.GetAsync(r.Installer, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    using (var body = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using (var output = File.Create(part))
+                        await body.CopyToAsync(output).ConfigureAwait(false);
+                }
+                string actual;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (var input = File.OpenRead(part))
+                    actual = string.Concat(sha.ComputeHash(input).Select(b => b.ToString("x2")));
+                if (actual != expected)
+                {
+                    File.Delete(part);
+                    throw new InvalidOperationException($"The download of {r.Version} didn't match its checksum, so it was thrown away.");
+                }
+            }
+            foreach (var old in Directory.GetFiles(UpdatesDir).Where(x => x != part)) try { File.Delete(old); } catch { }
+            File.Move(part, file);
+            File.WriteAllText(ReadyFile, JsonConvert.SerializeObject(new Ready { Version = r.Version, File = file, Page = r.Page }));
+            return file;
+        }
+
+        // What keeps the update from installing right now, or null: SolidWorks with the task pane loaded, or
+        // Claude Desktop / Claude Code using SwAssistant's connector. (SwAssistant's own window and server stop
+        // themselves before the installer runs.)
+        public static string UpdateBlockedBy()
+        {
+            bool InUse(string path)
+            {
+                if (!File.Exists(path)) return false;
+                try { using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false; }
+                catch (IOException) { return true; }
+                catch (UnauthorizedAccessException) { return true; }
+            }
+            if (InUse(AddInDll)) return "SolidWorks";
+            if (InUse(Path.Combine(AppDir, "SwMcp.exe"))) return "Claude Desktop or Claude Code";
+            return null;
+        }
+
+        // Runs the downloaded installer silently over this copy. relaunch: start SwAssistant again afterwards.
+        // /NOCLOSEAPPLICATIONS: never let the installer close another program (SolidWorks) to free a file.
+        public static void InstallUpdate(string installer, bool relaunch)
+        {
+            string log = Path.Combine(LogDir, $"update-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            Process.Start(new ProcessStartInfo(installer,
+                $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /autoupdate=1 /relaunch={(relaunch ? 1 : 0)} \"/LOG={log}\"")
+            { UseShellExecute = false });
         }
 
         // Semantic versions: 0.1.0-beta.2 < 0.1.0 < 0.1.1.

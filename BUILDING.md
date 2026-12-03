@@ -26,7 +26,7 @@ out\app\SwInspect.exe                # command-line model inspection (see its us
 
 | Project | Output | What it is |
 |---|---|---|
-| `src/SwAssistantTray` | `SwAssistant.exe` | the app people start: runs the server, shows the page in its own WebView2 window, tray icon, logs, update check |
+| `src/SwAssistantTray` | `SwAssistant.exe` | the app people start: runs the server, shows the page in its own WebView2 window, tray icon, logs, updates |
 | `src/Shared` | (compiled into both exes) | the app settings both the tray menu and the page's settings menu change |
 | `src/SwInspect` | `SwInspect.exe` + `ui\` | the local web server (localhost only) and the browser UI; also a CLI |
 | `src/SwMcp` | `SwMcp.exe` | MCP server Claude Desktop / Claude Code start; forwards to the running server |
@@ -40,6 +40,34 @@ The UI is plain ES modules in `src/SwInspect/ui` (no build step); edits show aft
 `tools/release.sh` (WSL) builds everything and writes `dist/SwAssistant-<version>-win-x64-setup.exe`.
 Releases are built by GitHub Actions: bump `<Version>` in `Directory.Build.props`, add a CHANGELOG entry, and
 push a tag `v<version>`. The workflow checks the tag matches, builds, and uploads a draft release.
+
+## Updates
+
+Installed copies update themselves (`src/Shared/AppSettings.cs`, `src/SwAssistantTray/Tray.cs`):
+
+1. Once a day (and from Settings → *Check for a new version now*) SwAssistant reads GitHub's list of releases.
+   For a newer one it downloads `SwAssistant-<version>-win-x64-setup.exe` into `%LOCALAPPDATA%\SwAssistant\updates`
+   and checks it against the release's `.sha256` file; a mismatch is thrown away.
+2. The page shows **Restart to update**; so does the tray menu. It runs the installer with
+   `/VERYSILENT /SUPPRESSMSGBOXES /NOCLOSEAPPLICATIONS /autoupdate=1 /relaunch=1`, and quits. The installer stops
+   anything left (`--quit`), replaces the files, keeps the user's settings (an update doesn't re-apply the first
+   install's start-up and task pane choices) and starts SwAssistant again. Quit from the tray menu installs a
+   ready update too, without the restart. The log goes to `logs\update-*.log`.
+3. It never closes another program. If SolidWorks has the add-in loaded (its files are locked), it waits and
+   tries every 15 s until SolidWorks is closed.
+
+Developer builds (no `unins000.exe` beside them) only say a new version exists.
+
+To test an update without publishing anything: build two versions, serve a feed, and point SwAssistant at it.
+
+```bash
+VERSION=0.1.0-test.2 tools/release.sh   # the "new" version (keep dist/ files)
+VERSION=0.1.0-test.1 tools/release.sh   # install this one
+```
+
+Serve the test.2 installer, its `.sha256` and a `feed.json` (a JSON array shaped like GitHub's
+`/repos/<owner>/<repo>/releases` answer: `tag_name`, `draft`, `prerelease`, `html_url`, `assets[].browser_download_url`)
+from a local web server, then start SwAssistant with `SWASSISTANT_UPDATE_FEED=http://127.0.0.1:<port>/feed.json`.
 
 ## Download site
 

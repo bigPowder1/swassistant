@@ -55,6 +55,7 @@ namespace SwInspect.Assistant
                 return new
                 {
                     version = AppFolders.Version,
+                    update = SwAssistant.Common.AppSettings.ReadyUpdate is (string ready, string _) ? ready : null,   // downloaded, ready to install
                     solidworks = swStatus,
                     busy = sw.Busy,
                     model = activePath == null ? null : new { title = activeTitle, path = activePath, type = activeType },

@@ -42,8 +42,11 @@ Next time, open it from the Start menu: type **SwAssistant**. Closing the window
 notification area (bottom right, next to the clock; it may be under the **^**), so it opens again instantly. To
 stop it completely: right-click that icon, **Quit SwAssistant**.
 
-**Updating:** SwAssistant tells you when a new version is out. Run the new installer over the old one; your
-parameter sheets and settings are kept.
+**Updating:** SwAssistant updates itself. When a new version is out it downloads it in the background; click
+**Restart to update** (bottom left in SwAssistant, or the icon by the clock), or it installs the next time you quit
+SwAssistant. Your parameter sheets and settings are kept. It never closes SolidWorks: if SolidWorks has the
+SwAssistant pane open, the update waits until you close SolidWorks. (0.1.0-beta.1 only tells you about a new
+version; download and run that installer once, and updates are automatic from then on.)
 
 To uninstall: Windows Settings → Apps → SwAssistant → Uninstall. It asks whether to keep your parameter sheets
 and settings.
@@ -73,8 +76,9 @@ plus *Restart SwAssistant* and *Open in your browser*.
 - SwAssistant runs on your PC and only accepts connections from your PC (`localhost`).
 - Your models never leave your PC except what you ask your AI about: the AI you connect (Claude or ChatGPT,
   under your own account and their terms) sees the model summary, parameters and pictures it asks for.
-- No analytics or telemetry. Once a day the tray app asks GitHub whether a newer version exists (it sends
-  nothing about you or your models). Turn it off in Settings (the gear) → *Check for updates*.
+- No analytics or telemetry. Once a day SwAssistant asks GitHub whether a newer version exists and, if so,
+  downloads it from GitHub (it sends nothing about you or your models). Turn it off in Settings (the gear) →
+  *Check for updates*.
 - Your ChatGPT sign-in is stored encrypted for your Windows user in `%LOCALAPPDATA%\SwAssistant`.
 
 ## Known issues

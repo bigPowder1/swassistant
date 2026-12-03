@@ -265,8 +265,25 @@ namespace SwInspect.Server
             }
             if (m == "POST" && path == "/api/app/update")
             {
-                var found = SwAssistant.Common.AppSettings.CheckForUpdate().Result;
-                return Ok(found is (string version, string url) ? (object)new { newer = version, url } : new { newer = (string)null, url = (string)null });
+                // "Check for a new version now": an installed copy also downloads it, ready to restart.
+                var found = Task.Run(() => SwAssistant.Common.AppSettings.CheckForUpdate()).Result;
+                if (found == null) return Ok(new { newer = (string)null, url = (string)null, ready = false });
+                bool ready = false;
+                if (SwAssistant.Common.AppSettings.CanAutoUpdate && found.Installer != null)
+                {
+                    Task.Run(() => SwAssistant.Common.AppSettings.DownloadUpdate(found)).Wait();
+                    ready = true;
+                }
+                return Ok(new { newer = found.Version, url = found.Page, ready });
+            }
+            if (m == "POST" && path == "/api/app/restart-to-update")
+            {
+                // SwAssistant.exe (the icon by the clock) runs the update; it waits if SolidWorks has files open.
+                if (SwAssistant.Common.AppSettings.ReadyUpdate == null) return Fail(409, "No update is ready to install.");
+                string blocker = SwAssistant.Common.AppSettings.UpdateBlockedBy();
+                try { using (var e = System.Threading.EventWaitHandle.OpenExisting(@"Local\SwAssistant.Update")) e.Set(); }
+                catch (System.Threading.WaitHandleCannotBeOpenedException) { return Fail(409, "SwAssistant's notification-area icon isn't running, so it can't update itself. Start SwAssistant from the Start menu, then try again."); }
+                return Ok(new { waitingFor = blocker });
             }
             if (m == "POST" && path == "/api/shutdown")
             {
@@ -429,6 +446,8 @@ namespace SwInspect.Server
                 addin = new { available = SwAssistant.Common.AppSettings.AddInAvailable, on = SwAssistant.Common.AppSettings.AddInOn, webView2 = SwAssistant.Common.AppSettings.HasWebView2 },
                 startWithWindows = SwAssistant.Common.AppSettings.StartWithWindows,
                 checkUpdates = SwAssistant.Common.AppSettings.CheckUpdates,
+                autoUpdate = SwAssistant.Common.AppSettings.CanAutoUpdate,
+                update = SwAssistant.Common.AppSettings.ReadyUpdate is (string ready, string _) ? new { version = ready, waitingFor = SwAssistant.Common.AppSettings.UpdateBlockedBy() } : null,
                 issueUrl = SwAssistant.Common.AppSettings.IssueUrl,
                 releasesUrl = SwAssistant.Common.AppSettings.ReleasesUrl,
                 repoUrl = $"https://github.com/{SwAssistant.Common.AppSettings.Repo}",

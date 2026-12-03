@@ -14,9 +14,10 @@ namespace SwAssistantTray
         readonly NotifyIcon icon;
         readonly Server server = new Server();
         readonly SynchronizationContext ui;
-        readonly EventWaitHandle openSignal, quitSignal;
+        readonly EventWaitHandle openSignal, quitSignal, updateSignal;
         readonly System.Windows.Forms.Timer daily = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
-        readonly ToolStripMenuItem addinItem, startupItem, updatesItem;
+        readonly ToolStripMenuItem addinItem, startupItem, updatesItem, restartItem;
+        readonly System.Windows.Forms.Timer waitForFiles = new System.Windows.Forms.Timer { Interval = 15000 };
         AppWindow window;
         Action balloonClick;
         int restarts;
@@ -29,6 +30,8 @@ namespace SwAssistantTray
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
 
             var menu = new ContextMenuStrip();
+            restartItem = new ToolStripMenuItem("Restart to update", null, (s, e) => UpdateNow()) { Font = new Font(menu.Font, FontStyle.Bold) };
+            menu.Items.Add(restartItem);
             menu.Items.Add(new ToolStripMenuItem("Open SwAssistant", null, (s, e) => Open()) { Font = new Font(menu.Font, FontStyle.Bold) });
             menu.Items.Add("Open in your browser", null, (s, e) => OpenInBrowser());
             menu.Items.Add("Restart SwAssistant", null, async (s, e) => await Restart());
@@ -43,9 +46,12 @@ namespace SwAssistantTray
             menu.Items.Add("Report a problem…", null, (s, e) => AppSettings.Shell(AppSettings.IssueUrl));
             menu.Items.Add(new ToolStripMenuItem($"SwAssistant {AppSettings.Version}") { Enabled = false });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Quit SwAssistant", null, (s, e) => Quit());
+            menu.Items.Add("Quit SwAssistant", null, (s, e) => Quit(installUpdate: true));
             menu.Opening += (s, e) =>
             {
+                var ready = AppSettings.ReadyUpdate;
+                restartItem.Visible = ready != null;
+                if (ready is (string v, string _)) restartItem.Text = $"Restart to update to {v}";
                 addinItem.Visible = AppSettings.AddInAvailable;
                 addinItem.Checked = AppSettings.AddInOn;
                 startupItem.Checked = AppSettings.StartWithWindows;
@@ -65,8 +71,11 @@ namespace SwAssistantTray
             // A second SwAssistant.exe (Start menu again, the add-in) asks this one to open the window or quit.
             openSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Program.OpenSignal);
             quitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Program.QuitSignal);
+            updateSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Program.UpdateSignal);   // the page's "Restart to update"
+            ThreadPool.RegisterWaitForSingleObject(updateSignal, (_, __) => ui.Post(o => UpdateNow(), null), null, -1, false);
+            waitForFiles.Tick += (s, e) => { if (AppSettings.UpdateBlockedBy() == null) { waitForFiles.Stop(); UpdateNow(); } };
             ThreadPool.RegisterWaitForSingleObject(openSignal, (_, __) => ui.Post(o => Open(), null), null, -1, false);
-            ThreadPool.RegisterWaitForSingleObject(quitSignal, (_, __) => ui.Post(o => Quit(), null), null, -1, true);
+            ThreadPool.RegisterWaitForSingleObject(quitSignal, (_, __) => ui.Post(o => Quit(installUpdate: false), null), null, -1, true);
 
             server.Exited += code => ui.Post(async o => await Crashed(code), null);
             daily.Tick += async (s, e) => { if (AppSettings.UpdateCheckDue) await CheckUpdates(manual: false); };
@@ -145,10 +154,20 @@ namespace SwAssistantTray
             try
             {
                 var found = await AppSettings.CheckForUpdate();
-                if (found is (string version, string url))
-                    Balloon($"SwAssistant {version} is available", $"You have {AppSettings.Version}. Click to download it.", ToolTipIcon.Info, () => AppSettings.Shell(url));
-                else if (manual)
-                    Balloon("SwAssistant is up to date", $"You have the newest version ({AppSettings.Version}).", ToolTipIcon.Info, null);
+                if (found == null)
+                {
+                    if (manual) Balloon("SwAssistant is up to date", $"You have the newest version ({AppSettings.Version}).", ToolTipIcon.Info, null);
+                    return;
+                }
+                if (!AppSettings.CanAutoUpdate || found.Installer == null)
+                {
+                    Balloon($"SwAssistant {found.Version} is available", $"You have {AppSettings.Version}. Click to download it.", ToolTipIcon.Info, () => AppSettings.Shell(found.Page));
+                    return;
+                }
+                // Download in the background, then offer the restart.
+                await AppSettings.DownloadUpdate(found);
+                Server.Log($"Update {found.Version} downloaded and checked.");
+                Balloon($"SwAssistant {found.Version} is ready", "Click to restart SwAssistant and update. Or it updates the next time you quit it.", ToolTipIcon.Info, UpdateNow);
             }
             catch (Exception ex)
             {
@@ -168,14 +187,44 @@ namespace SwAssistantTray
                 "SwAssistant", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        void Quit()
+        // "Restart to update": runs the downloaded installer silently and starts SwAssistant again. If SolidWorks
+        // (or Claude) has SwAssistant's files open, waits until they're closed instead; it never closes them.
+        void UpdateNow()
+        {
+            if (quitting || !(AppSettings.ReadyUpdate is (string version, string installer))) return;
+            string blocker = AppSettings.UpdateBlockedBy();
+            if (blocker != null)
+            {
+                Server.Log($"Update {version} waits for {blocker} to close.");
+                Balloon($"Close {blocker} to finish updating", $"SwAssistant {version} installs as soon as {blocker} is closed. Save your work first; SwAssistant never closes it for you.", ToolTipIcon.Info, null);
+                waitForFiles.Start();
+                return;
+            }
+            Server.Log($"Installing update {version}.");
+            Quit(installUpdate: false, then: () => AppSettings.InstallUpdate(installer, relaunch: true));
+        }
+
+        // installUpdate: Quit from the menu installs a downloaded update on the way out (like s12studio), when
+        // nothing has its files open. Not when the installer or uninstaller asked SwAssistant to quit.
+        void Quit(bool installUpdate, Action then = null)
         {
             if (quitting) return;
             quitting = true;
+            waitForFiles.Stop();
             window?.Close();
             icon.Visible = false;
             server.Stop();
             icon.Dispose();
+            try
+            {
+                if (then != null) then();
+                else if (installUpdate && AppSettings.ReadyUpdate is (string version, string installer) && AppSettings.UpdateBlockedBy() == null)
+                {
+                    Server.Log($"Installing update {version} on quit.");
+                    AppSettings.InstallUpdate(installer, relaunch: false);
+                }
+            }
+            catch (Exception ex) { Server.Log("Couldn't start the update: " + ex.Message); }
             ExitThread();
         }
 

@@ -9,13 +9,13 @@ namespace SwAssistantTray
     // SwAssistant.exe
     //   (no arguments)       start SwAssistant and open its window (or, if it's already running, bring the window up)
     //   --background         start without opening the window (Windows start-up, the SolidWorks add-in)
-    //   --quit               stop a running SwAssistant (the uninstaller uses this)
+    //   --quit               stop a running SwAssistant and wait for it (the installer and uninstaller use this)
     //   --register-addin     register the SolidWorks add-in for this PC (needs admin; started elevated by the tray)
     //   --unregister-addin   remove that registration (needs admin)
     static class Program
     {
         const string MutexName = @"Local\SwAssistant.Tray";
-        public const string OpenSignal = @"Local\SwAssistant.Open", QuitSignal = @"Local\SwAssistant.Quit";
+        public const string OpenSignal = @"Local\SwAssistant.Open", QuitSignal = @"Local\SwAssistant.Quit", UpdateSignal = @"Local\SwAssistant.Update";
 
         [STAThread]
         static int Main(string[] args)
@@ -28,6 +28,13 @@ namespace SwAssistantTray
                 Signal(QuitSignal);
                 // Also a server left running without the tray (e.g. after a crash of the tray itself).
                 Server.StopAny();
+                // Wait (up to 15 s) for the running copy to exit, so an installer can replace its files.
+                try
+                {
+                    using (var running = new Mutex(false, MutexName))
+                        if (running.WaitOne(15000)) running.ReleaseMutex();
+                }
+                catch (AbandonedMutexException) { }
                 return 0;
             }
 

@@ -1,11 +1,19 @@
 // The settings menu (gear at the foot of the sidebar): SwAssistant's own settings, the same ones as the tray icon's
 // menu. Show inside SolidWorks, start with Windows, the daily update check, the log folder, report a problem.
-import { $, api, esc, toast } from './api.js';
+import { $, api, esc, on, toast } from './api.js';
 import { addSource } from './cmd.js';
 
 let pop = null, state = null, busy = null;
 
 export function initApp() {
+  // A downloaded update: "Restart to update" at the foot of the sidebar (like s12studio's status bar).
+  on('status', s => {
+    const chip = $('#chip-update');
+    const v = s && !s.offline ? s.update : null;
+    chip.hidden = !v;
+    if (v) chip.title = `SwAssistant ${v} is downloaded. Click to restart SwAssistant and install it.`;
+  });
+  $('#chip-update').onclick = restartToUpdate;
   const btn = $('#app-settings');
   btn.onclick = () => (pop && !pop.hidden ? close() : open());
   btn.setAttribute('aria-haspopup', 'dialog');
@@ -73,16 +81,19 @@ function fill() {
     <div class="app-pop__rows">
       ${row('addin', s.addin.on, 'Show inside SolidWorks', addinSub, !s.addin.available || !!busy)}
       ${s.installed ? row('startup', s.startWithWindows, 'Start with Windows', 'Waits quietly in the notification area, ready when you open SolidWorks.', !!busy) : ''}
-      ${row('updates', s.checkUpdates, 'Check for updates', 'Once a day, SwAssistant asks GitHub for a newer version. Nothing about you or your models is sent.', !!busy)}
+      ${row('updates', s.checkUpdates, 'Check for updates', s.autoUpdate ? 'Once a day, SwAssistant looks for a new version on GitHub and downloads it, ready when you restart. Nothing about you or your models is sent.' : 'Once a day, SwAssistant asks GitHub for a newer version. Nothing about you or your models is sent.', !!busy)}
     </div>
-    <p class="app-pop__update hint" aria-live="polite"><button type="button" class="link" data-act="check">Check for a new version now</button></p>
+    <p class="app-pop__update hint" aria-live="polite">${s.update
+      ? `SwAssistant ${esc(s.update.version)} is downloaded.${s.update.waitingFor ? ` It installs once ${esc(s.update.waitingFor)} is closed.` : ''} <button type="button" class="link" data-act="restart">Restart to update</button>`
+      : '<button type="button" class="link" data-act="check">Check for a new version now</button>'}</p>
     <div class="app-pop__foot">
       <a class="link" href="${esc(s.issueUrl)}" target="_blank" rel="noopener">Report a problem</a>
       <button type="button" class="link" data-act="logs">Open the log folder</button>
     </div>`;
   pop.querySelectorAll('[role=switch]').forEach(b => b.onclick = () => flip(b.dataset.key, b.getAttribute('aria-checked') !== 'true'));
   pop.querySelector('[data-act=logs]').onclick = openLogs;
-  pop.querySelector('[data-act=check]').onclick = checkNow;
+  pop.querySelector('[data-act=check]')?.addEventListener('click', checkNow);
+  pop.querySelector('[data-act=restart]')?.addEventListener('click', restartToUpdate);
   place();
 }
 
@@ -102,9 +113,10 @@ async function flip(key, on) {
 
 async function checkNow() {
   const p = pop.querySelector('.app-pop__update');
-  p.textContent = 'Checking GitHub…';
   try {
+    p.textContent = 'Checking GitHub and downloading anything new…';
     const r = await api('/api/app/update', {});
+    if (r.ready) { state = await api('/api/app'); fill(); return; }
     p.innerHTML = r.newer
       ? `SwAssistant ${esc(r.newer)} is out. <a class="link" href="${esc(r.url)}" target="_blank" rel="noopener">Download it</a>`
       : `You have the newest version.`;
@@ -112,6 +124,19 @@ async function checkNow() {
     p.textContent = `Couldn't reach GitHub: ${e.message}`;
   }
   place();
+}
+
+// Restart to update: SwAssistant's notification-area app installs the update and opens SwAssistant again. If
+// SolidWorks (or Claude) has its files open, it waits for them to close; it never closes them.
+async function restartToUpdate() {
+  try {
+    const r = await api('/api/app/restart-to-update', {});
+    if (r.waitingFor) toast(`Close ${r.waitingFor} to finish updating. Save your work first: SwAssistant updates as soon as it's closed, and never closes it for you.`, 'ok');
+    else toast('Restarting SwAssistant to update…', 'ok');
+    close();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
 }
 
 async function openLogs() {

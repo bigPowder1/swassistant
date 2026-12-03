@@ -61,7 +61,7 @@
         <div class="download-card">
           <div>
             <p class="os">Windows 10 / 11 <span class="recommended-tag" data-recommended hidden>This computer</span></p>
-            <p class="detail">64-bit installer (.exe). Tells you when a new version is out.</p>
+            <p class="detail">64-bit installer (.exe). Updates itself.</p>
             <a class="download" data-download href="https://github.com/bigPowder1/swassistant/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download SwAssistant</a>
             <p class="file" data-file>SwAssistant-&hellip;-win-x64-setup.exe</p>
             <p class="note" data-os-note hidden></p>
@@ -175,8 +175,8 @@
             <summary>Is my model uploaded anywhere?</summary>
             <p>No. SwAssistant runs on your PC and only accepts connections from your PC. The only things that
               leave it are what the AI you connected asks about (the model summary, the parameters and the
-              pictures it requests), sent under your own account. There is no telemetry; the only other request is
-              the daily check on GitHub for a new version, which you can turn off.</p>
+              pictures it requests), sent under your own account. There is no telemetry; the only other requests go
+              to GitHub, once a day, to check for and download a new version. You can turn that off.</p>
           </details>
           <details>
             <summary>Which SolidWorks versions work?</summary>
@@ -196,8 +196,9 @@
           </details>
           <details>
             <summary>How do I update or uninstall it?</summary>
-            <p>SwAssistant tells you when a new version is out. Download it and run the installer over the old one;
-              your parameter sheets and settings are kept.</p>
+            <p>It updates itself: a new version downloads in the background, then click <span class="ui">Restart to
+              update</span> (or it installs the next time you quit SwAssistant). Your parameter sheets and settings
+              are kept, and it never closes SolidWorks to update.</p>
             <p>To uninstall: Windows Settings &rarr; Apps &rarr; SwAssistant &rarr; Uninstall. It asks whether to
               keep your parameter sheets and settings.</p>
           </details>

@@ -52,12 +52,14 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "AI ass
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --background"; Tasks: startup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --background"; Tasks: startup; Check: not IsAutoUpdate; Flags: uninsdeletevalue
 ; SolidWorks loads the add-in at start-up for this user (the machine-wide key is written by --register-addin).
-Root: HKCU; Subkey: "Software\SolidWorks\AddInsStartup\{#AddInClsid}"; ValueType: dword; ValueName: ""; ValueData: 1; Tasks: addin; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\SolidWorks\AddInsStartup\{#AddInClsid}"; ValueType: dword; ValueName: ""; ValueData: 1; Tasks: addin; Check: not IsAutoUpdate; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start SwAssistant now"; Flags: postinstall nowait skipifsilent
+; An automatic update ("Restart to update" in SwAssistant) runs silently and starts SwAssistant again.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitApp"
@@ -66,6 +68,19 @@ Filename: "{app}\{#AppExe}"; Parameters: "--quit"; Flags: runhidden waituntilter
 const
   WebView2Key = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   AddInKey = 'SOFTWARE\SolidWorks\Addins\{6E0C1F7A-4B5D-4C8E-9A2F-3D7B1E5A9C42}';
+
+// SwAssistant updating itself: SwAssistant-...-setup.exe /VERYSILENT ... /autoupdate=1 /relaunch=1 (or 0).
+// An update keeps the user's current settings: it doesn't re-apply the first install's choices (start with
+// Windows, the SolidWorks task pane), which they may have changed since in SwAssistant's settings.
+function IsAutoUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:autoupdate|0}') = '1';
+end;
+
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := IsAutoUpdate and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
 
 function HasDotNet48: Boolean;
 var
@@ -126,12 +141,12 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   code: Integer;
 begin
-  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addin') then
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addin') and not IsAutoUpdate then
   begin
     // Registers the add-in for SolidWorks (COM + its HKLM key). Windows shows its admin prompt here.
     if not ShellExec('runas', ExpandConstant('{app}\{#AppExe}'), '--register-addin', '', SW_HIDE, ewWaitUntilTerminated, code) or (code <> 0) then
       MsgBox('The SolidWorks task pane wasn''t set up (no admin rights, or registration failed).' + #13#10 +
-             'SwAssistant still works in your browser. You can try again later from the SwAssistant tray icon: "Show inside SolidWorks".',
+             'SwAssistant works without it. You can try again later in SwAssistant: the gear, then "Show inside SolidWorks".',
              mbInformation, MB_OK);
   end;
 end;

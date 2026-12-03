@@ -121,9 +121,14 @@
     <section class="alt" id="updates" aria-labelledby="updates-h">
       <div class="wrap prose">
         <h2 id="updates-h">Updates and uninstalling</h2>
-        <p><strong>Updates:</strong> once a day SwAssistant checks GitHub for a new version and tells you with a
-          notification. Download the new installer and run it over the old one; your parameter sheets, AI sign-in
-          and settings are kept. Turn the check off in Settings (the gear).</p>
+        <p><strong>Updates:</strong> SwAssistant updates itself. Once a day it checks GitHub, downloads a new
+          version in the background and checks it, then shows <span class="ui">Restart to update</span> at the
+          bottom left (and by the clock). Click it, or the update installs the next time you quit SwAssistant.
+          Your parameter sheets, AI sign-in and settings are kept. Turn the check off in Settings (the gear).</p>
+        <p>SwAssistant never closes SolidWorks for an update. If SolidWorks has the SwAssistant pane open, the
+          update waits and installs as soon as you close SolidWorks.</p>
+        <p class="note">On 0.1.0-beta.1? That version only tells you about a new one: download and run the new
+          installer once, and from then on updates are automatic.</p>
         <p><strong>Uninstall:</strong> <span class="ui">Windows Settings &rarr; Apps &rarr; Installed apps &rarr;
           SwAssistant &rarr; Uninstall</span>. It asks whether to also delete your parameter sheets, settings, AI
           sign-in and logs (kept unless you say yes). Your SolidWorks files are never touched.</p>
