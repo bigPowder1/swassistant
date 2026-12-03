@@ -1,0 +1,29 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-03T06:42:13.046Z",
+        "reason": "ui_design.md, the user's binding look guide, mandates Geist and Geist Mono"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-03T06:42:13.055Z",
+        "reason": "ui_design.md, the user's binding look guide, mandates Geist and Geist Mono"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "src/SwInspect/ui/index.html"
+        ],
+        "createdAt": "2026-12-03T06:42:13.064Z",
+        "reason": "ui_design.md section 6 prescribes a slow pulse on a 6px dot for work in progress; the dots only render while the AI is working"
+      }
+    ]
+  }
+}

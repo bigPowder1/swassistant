@@ -1,0 +1,6 @@
+<Project>
+  <!-- No lib\ copy: compile against the NuGet interop package (its path is only known after restore). -->
+  <PropertyGroup Condition="'$(SwInteropDir)' == ''">
+    <SwInteropDir>$(PkgBlueByte_SOLIDWORKS_Interops)\lib\</SwInteropDir>
+  </PropertyGroup>
+</Project>

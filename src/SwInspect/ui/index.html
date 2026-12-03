@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="session" content="{{SESSION}}">
+  <title>SwAssistant</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try { const t = localStorage.getItem('swa-theme'); if (t) document.documentElement.dataset.theme = t; } catch { }</script>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="panels.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body data-tab="params">
+  <!-- Line icons: 16px, 1.5px stroke, round caps, currentColor -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+      <symbol id="i-params" viewBox="0 0 16 16"><path d="M2 4h7M12 4h2M2 8h2M7 8h7M2 12h8M13 12h1"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="5.5" cy="8" r="1.5"/><circle cx="11.5" cy="12" r="1.5"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M6.9 1.75h2.2l.35 1.9 1.25.72 1.82-.66 1.1 1.9-1.47 1.25v1.44l1.47 1.25-1.1 1.9-1.82-.66-1.25.72-.35 1.9H6.9l-.35-1.9-1.25-.72-1.82.66-1.1-1.9 1.47-1.25V7.29L2.38 6.04l1.1-1.9 1.82.66 1.25-.72z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8h-2"/></symbol>
+      <symbol id="i-import" viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.5l3 3 3-3M2.5 10.5v3h11v-3"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M4 6.5l4 4 4-4"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 16 16"><path d="M8 2.5 14 5.5 8 8.5 2 5.5zM2 8.5l6 3 6-3M2 11l6 3 6-3"/></symbol>
+      <symbol id="i-section" viewBox="0 0 16 16"><path d="M3 5.5 8 3l5 2.5v5L8 13l-5-2.5z"/><path d="M1.5 9h13" stroke-dasharray="2 1.6"/></symbol>
+      <symbol id="i-colors" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="6" cy="6.5" r=".8" fill="currentColor"/><circle cx="9.5" cy="5.5" r=".8" fill="currentColor"/><circle cx="10.8" cy="8.8" r=".8" fill="currentColor"/><path d="M6.5 13.3c-.5-1 .2-2.3 1.5-2.3"/></symbol>
+      <symbol id="i-views" viewBox="0 0 16 16"><path d="M8 2 13.5 5v6L8 14l-5.5-3V5z"/><path d="M2.5 5 8 8l5.5-3M8 8v6"/></symbol>
+      <symbol id="i-target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/></symbol>
+      <symbol id="i-rule" viewBox="0 0 16 16"><path d="M2.5 4.5l1.5 1.5 2.5-3M2.5 11l1.5 1.5 2.5-3M9 5h4.5M9 11.5h4.5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></symbol>
+      <symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13V3.5M4 7.5l4-4 4 4"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+      <symbol id="i-box" viewBox="0 0 16 16"><path d="M2.5 4.5h11v8h-11zM2.5 7h11"/></symbol>
+      <symbol id="i-eye-half" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke-dasharray="2 1.75"/><circle cx="8" cy="8" r="2"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><path d="M3 13 13 3"/></symbol>
+      <symbol id="i-cube" viewBox="0 0 16 16"><path d="M8 2 13.5 5v6L8 14l-5.5-3V5z"/><path d="M2.5 5 8 8l5.5-3M8 8v6"/></symbol>
+      <symbol id="i-cube-off" viewBox="0 0 16 16"><path d="M8 2 13.5 5v6L8 14l-5.5-3V5z" opacity=".55"/><path d="M2 14 14 2"/></symbol>
+      <symbol id="i-plane" viewBox="0 0 16 16"><path d="M4.5 4h9l-2 8h-9z"/></symbol>
+      <symbol id="i-axis" viewBox="0 0 16 16"><path d="M3 13 13 3" stroke-dasharray="3 1.6"/></symbol>
+      <symbol id="i-point" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="currentColor"/><path d="M8 2.5v2M8 11.5v2M2.5 8h2M11.5 8h2"/></symbol>
+      <symbol id="i-face" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/><path d="M6 6h4v4H6z" fill="currentColor" stroke="none" opacity=".35"/></symbol>
+      <symbol id="i-edge" viewBox="0 0 16 16"><path d="M3 13 13 3"/><circle cx="3" cy="13" r="1.2" fill="currentColor"/><circle cx="13" cy="3" r="1.2" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#panel">Skip to the panel</a>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo" id="logo"></span>
+        <div class="brand-text"><b>SwAssistant</b><span id="template-name">Connecting to SolidWorks</span></div>
+      </div>
+      <button id="toggle-3d" class="icon-btn toggle-3d" title="Hide the 3D view" aria-label="Hide the 3D view" aria-pressed="true"><svg class="i"><use href="#i-cube"/></svg></button>
+      <button id="cmd-open" class="search" title="Search parameters and commands"><svg class="i"><use href="#i-search"/></svg><span>Search</span><kbd class="kbd">Ctrl K</kbd></button>
+      <nav class="nav" aria-label="Sections">
+        <button data-tab="params" aria-current="page"><svg class="i"><use href="#i-params"/></svg><span>Parameters</span><span id="nav-params" class="mono count"></span></button>
+        <button data-tab="chat"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span><span id="chat-badge" class="mono count badge" hidden></span></button>
+      </nav>
+      <div class="side-foot">
+        <button id="chip-sw" class="status" title="SolidWorks connection"><i class="dot"></i><span>SolidWorks</span></button>
+        <button id="chip-ai" class="status" title="Your AI"><i class="dot"></i><span>Connect your AI</span></button>
+        <button id="chip-sees" class="sees" title="Exactly what the AI can read from the open model"><svg class="i"><use href="#i-eye"/></svg><span>AI can see: —</span></button>
+        <div class="side-tools">
+          <button id="app-settings" class="icon-btn" title="Settings" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+          <button id="theme-toggle" class="icon-btn" title="Switch between light and dark" aria-label="Switch between light and dark"><svg class="i"><use href="#i-theme"/></svg></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="sheet">
+      <header class="title-row">
+        <div class="title-text">
+          <h1 id="screen-title">SwAssistant</h1>
+          <p id="screen-sub" class="sub"></p>
+        </div>
+        <button id="toggle-3d-desk" class="icon-btn toggle-3d" title="Hide the 3D view" aria-label="Hide the 3D view" aria-pressed="true"><svg class="i"><use href="#i-cube"/></svg></button>
+        <div class="title-actions acts-params">
+          <button id="sheet-undo" class="btn btn--ghost btn--sm" title="Undo the last edit to the parameter sheet (not to the model)"><svg class="i"><use href="#i-undo"/></svg><span class="lbl">Undo sheet edit</span></button>
+          <button id="sheet-import" class="btn btn--soft btn--sm" title="Bring in rows from an Excel or CSV file"><svg class="i"><use href="#i-import"/></svg><span class="lbl">Import</span></button>
+          <button id="sheet-add" class="btn btn--primary btn--sm" title="Add a dimension from the model"><svg class="i"><use href="#i-plus"/></svg>Add parameter</button>
+        </div>
+        <div class="title-actions acts-chat">
+          <button type="button" id="chat-reset" class="btn btn--soft btn--sm">New chat</button>
+        </div>
+      </header>
+
+      <div class="work">
+        <section class="viewport-wrap">
+          <div id="viewport"></div>
+          <div class="viewport-tools">
+            <div class="seg" id="view-seg">
+              <span class="seg__thumb"></span>
+              <button data-view="side" aria-pressed="true">Front</button>
+              <button data-view="iso" aria-pressed="false">3D</button>
+              <button data-view="top" aria-pressed="false">Top</button>
+            </div>
+            <button id="view-selector" class="btn btn--soft btn--sm tool" title="Pick any view from a cube, as in SolidWorks"><svg class="i"><use href="#i-views"/></svg><span class="lbl">Views</span><kbd class="kbd">Space</kbd></button>
+            <div class="toolset">
+              <button id="look-colour" class="toggle" title="Color the model by SolidWorks appearance, part or feature"><svg class="i"><use href="#i-colors"/></svg><span class="lbl">Colors</span></button>
+              <button id="look-layers" class="toggle" title="Show, see-through or hide each part or feature"><svg class="i"><use href="#i-layers"/></svg><span class="lbl">Layers</span></button>
+              <button id="look-section" class="toggle" title="Cut the model open"><svg class="i"><use href="#i-section"/></svg><span class="lbl">Section</span></button>
+              <button id="reload-model" class="toggle" title="Read the model from SolidWorks again"><svg class="i"><use href="#i-refresh"/></svg><span class="lbl">Reload</span></button>
+            </div>
+          </div>
+          <div id="look-menu" class="menu-list look-menu" hidden></div>
+          <section id="layers-panel" class="look-panel float" hidden>
+            <header><b id="layers-title">Layers</b><span><button id="layers-all" class="btn btn--ghost btn--xs" title="Show everything">Show all</button><button id="layers-close" class="icon-btn icon-btn--sm" title="Close"><svg class="i"><use href="#i-x"/></svg></button></span></header>
+            <ul id="layers-list" class="layers"></ul>
+            <p class="hint">The eye cycles shown, see-through and hidden. Click a face in the view for more.</p>
+          </section>
+          <section id="section-panel" class="look-panel float section-panel" hidden>
+            <header><div class="section-title"><b>Section</b><output id="section-value" class="mono" for="section-at">x = 50 %</output></div>
+              <div id="section-seg" class="seg seg--sm" role="group" aria-label="Cut across"><span class="seg__thumb"></span><button data-axis="x" aria-pressed="true" title="Cut across X">X</button><button data-axis="y" aria-pressed="false" title="Cut across Y">Y</button><button data-axis="z" aria-pressed="false" title="Cut across Z">Z</button></div></header>
+            <input id="section-at" type="range" min="0" max="1000" value="500" aria-label="Section position">
+            <div class="row-gap"><button id="section-flip" class="btn btn--soft btn--xs">Flip side</button><button id="section-off" class="btn btn--ghost btn--xs">Close section</button></div>
+          </section>
+          <div id="pick-info" class="pick-info float" hidden></div>
+          <div id="view-hint" class="view-hint float" hidden></div>
+          <p id="preview-badge" class="preview-badge" role="status" hidden></p>
+          <div id="loading" class="loading">
+            <span class="empty-cube"></span>
+            <p id="loading-text">Reading the model from SolidWorks</p>
+          </div>
+        </section>
+
+        <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0" title="Drag to resize the panel. Double-click to reset."></div>
+        <aside class="inspector" id="panel" tabindex="-1">
+          <!-- Parameter sheet: replaces the Excel parameter file -->
+          <div id="tab-params" class="tab">
+            <div class="tab-head">
+              <h2>Parameters</h2>
+              <p id="sheet-model" class="hint"></p>
+            </div>
+            <div id="last-applied" class="last-applied" hidden></div>
+
+            <!-- New / edit parameter: opens next to the row (or at the top for a new one) -->
+            <dialog id="row-dialog" class="inline-form">
+              <form id="row-form" method="dialog">
+                <h3 id="row-title">Parameter</h3>
+                <div class="grid2">
+                  <label class="field span2"><span>Name</span><input id="row-label" class="input input--sm" required></label>
+                  <label class="field"><span>Min <span class="unit-tag" data-unit></span></span><input id="row-min" class="input input--sm mono-in" type="number" step="any"></label>
+                  <label class="field"><span>Max <span class="unit-tag" data-unit></span></span><input id="row-max" class="input input--sm mono-in" type="number" step="any"></label>
+                  <p id="row-now" class="hint span2" hidden></p>
+                  <label class="field" id="row-value-field"><span>Value <span class="unit-tag" data-unit></span></span><input id="row-value" class="input input--sm mono-in" type="number" step="any"></label>
+                  <label class="field span2"><span>Description</span><textarea id="row-desc" class="input input--sm" rows="2"></textarea></label>
+                </div>
+                <details id="row-more" class="form-more">
+                  <summary>Link, group and key<svg class="i"><use href="#i-chevron"/></svg></summary>
+                  <div class="grid2">
+                    <label class="field span2"><span>Group</span><input id="row-group" class="input input--sm" list="group-list"><datalist id="group-list"></datalist></label>
+                    <label class="field span2"><span>Role</span>
+                      <select id="row-role" class="input input--sm"><option value="input">Input: can change</option><option value="derived">Derived: from a formula</option><option value="fixed">Fixed: must not change</option></select></label>
+                    <label class="field span2"><span>Linked to</span>
+                      <select id="row-source" class="input input--sm"><option value="dimension">A dimension in the model</option><option value="global">A global variable</option><option value="measure">A distance between two datums</option><option value="manual">Nothing, a value I type</option></select>
+                      <span class="hint">Where the value comes from, and what Apply changes in SolidWorks.</span></label>
+                    <label class="field span2" id="row-ref-field"><span>Dimension id</span><input id="row-ref" class="input input--sm mono-in" spellcheck="false">
+                      <span class="hint" id="row-ref-hint">As SolidWorks names it, like D1@Sketch1. Add parameter fills it in for you.</span></label>
+                    <label class="field" id="row-da-field"><span>From datum</span><select id="row-da" class="input input--sm"></select></label>
+                    <label class="field" id="row-db-field"><span>To datum</span><select id="row-db" class="input input--sm"></select></label>
+                    <label class="field span2" id="row-formula-field"><span>Formula</span><input id="row-formula" class="input input--sm mono-in" spellcheck="false" placeholder="e.g. Length - 2 * Wall"></label>
+                    <p class="hint span2" id="row-key-same" hidden>Formulas and rules use the global's own name. <a href="#" class="link" id="row-key-show">Use a different key</a></p>
+                    <label class="field span2" id="row-key-field"><span>Key, the name used in formulas and rules</span><input id="row-key" class="input input--sm mono-in" required pattern="[A-Za-z_][A-Za-z0-9_]*" spellcheck="false">
+                      <span class="hint">Renaming it updates the formulas and rules that use it.</span></label>
+                  </div>
+                </details>
+                <p id="row-error" class="form-error" hidden></p>
+                <div class="form-actions">
+                  <button type="button" id="row-delete" class="btn btn--soft btn--sm danger">Remove</button>
+                  <span class="spacer"></span>
+                  <button type="button" id="row-cancel" class="btn btn--ghost btn--sm">Cancel</button>
+                  <button type="submit" class="btn btn--primary btn--sm">Save parameter</button>
+                </div>
+              </form>
+            </dialog>
+
+            <!-- Import a spreadsheet -->
+            <dialog id="import-dialog" class="inline-form">
+              <h3>Import parameters</h3>
+              <p class="hint">Pick an Excel (.xlsx) or CSV file, then say which columns hold what. Rows that match a parameter update its bounds; the rest come in unlinked, ready to link to dimensions.</p>
+              <input id="import-file" type="file" accept=".xlsx,.xlsm,.csv,.txt">
+              <div id="import-map" hidden>
+                <div class="grid2">
+                  <label class="field"><span>Sheet</span><select id="imp-sheet" class="input input--sm"></select></label>
+                  <label class="field"><span>Header row</span><input id="imp-header" class="input input--sm mono-in" type="number" min="1"></label>
+                  <label class="field"><span>Name column</span><select id="imp-name" class="input input--sm"></select></label>
+                  <label class="field"><span>Value column</span><select id="imp-value" class="input input--sm"></select></label>
+                  <label class="field"><span>Min column</span><select id="imp-min" class="input input--sm"></select></label>
+                  <label class="field"><span>Max column</span><select id="imp-max" class="input input--sm"></select></label>
+                  <label class="field"><span>Description column</span><select id="imp-desc" class="input input--sm"></select></label>
+                  <label class="field"><span>Values are in</span><select id="imp-unit" class="input input--sm"><option value="1">mm</option><option value="10">cm</option><option value="1000">m</option><option value="25.4">inches</option></select></label>
+                </div>
+                <div class="table-wrap"><table id="imp-preview" class="table"></table></div>
+              </div>
+              <p id="import-error" class="form-error" hidden></p>
+              <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="import-cancel" class="btn btn--ghost btn--sm">Cancel</button>
+                <button id="import-go" class="btn btn--primary btn--sm" disabled>Import</button>
+              </div>
+            </dialog>
+
+            <p id="sheet-empty" class="empty-note" hidden>No parameters yet. Add the dimensions that drive this design, import your spreadsheet, or ask your AI to suggest them.</p>
+            <div id="sheet-groups"></div>
+            <div id="apply-all" class="apply-all" hidden></div>
+
+            <section class="soft">
+              <h3><svg class="i"><use href="#i-rule"/></svg>Rules <span id="rule-count" class="mono count"></span></h3>
+              <ul id="rules" class="rules"></ul>
+              <details class="help" id="rules-help"><summary>How rules work<svg class="i"><use href="#i-chevron"/></svg></summary>
+                <p>Write the rule in plain words; your AI reads it before every change. Add a check to have it tested on every change: a comparison using parameter keys, like <code id="rules-help-example">Width - 2 * Wall >= 20</code>. Use <code>+ - * /</code>, brackets and <code>&lt; &lt;= &gt; &gt;= ==</code>.</p>
+              </details>
+              <form id="rule-form" class="rule-form">
+                <input id="rule-text" aria-label="Rule in plain words" class="input input--sm" placeholder="Panels are at most 2500 mm long" autocomplete="off">
+                <input id="rule-formula" aria-label="Optional check, tested on every change" class="input input--sm mono-in" placeholder="Optional check: PanelLength <= 2500" autocomplete="off" spellcheck="false">
+                <button class="btn btn--soft btn--sm" type="submit">Add rule</button>
+              </form>
+            </section>
+
+            <section class="soft datums-card">
+              <h3><svg class="i"><use href="#i-target"/></svg>Datums <span id="datum-count" class="mono count"></span><span class="spacer"></span><button id="datum-add" class="btn btn--soft btn--xs" title="Name what's selected in SolidWorks as a datum">Add from selection</button></h3>
+              <dialog id="datum-dialog" class="inline-form inline-form--tile">
+                <form id="datum-form" method="dialog">
+                  <h3>New datum</h3>
+                  <p id="datum-what" class="hint"></p>
+                  <label class="field"><span>Name</span><input id="datum-label" class="input input--sm" required placeholder="Mast base"></label>
+                  <label class="check-row"><input id="datum-fixed" class="check" type="checkbox"> Fixed: warn me if a change ever moves it</label>
+                  <div class="form-actions">
+                    <span class="spacer"></span>
+                    <button type="button" id="datum-cancel" class="btn btn--ghost btn--sm">Cancel</button>
+                    <button type="submit" class="btn btn--primary btn--sm">Add datum</button>
+                  </div>
+                </form>
+              </dialog>
+              <ul id="datum-list" class="datum-list"></ul>
+            </section>
+          </div>
+
+          <!-- Chat with ChatGPT or Claude, or the activity of Claude Desktop / Claude Code -->
+          <div id="tab-chat" class="tab" hidden>
+            <!-- Connect your AI: shown here until an AI is set up, and whenever the AI status is clicked -->
+            <dialog id="connect-dialog" class="inline-form connect">
+              <div class="connect-head">
+                <span class="empty-cube"></span>
+                <h2 id="connect-title">Connect your AI</h2>
+                <button id="connect-x" type="button" class="icon-btn icon-btn--sm connect-x" title="Close" aria-label="Close" hidden><svg class="i"><use href="#i-x"/></svg></button>
+                <p id="connect-pitch" class="hint">Use the AI you already pay for. You sign in on OpenAI's or Anthropic's own page; SwAssistant never sees your password and you don't need an API key.</p>
+                <p id="connect-now" class="hint connect-now" hidden></p>
+              </div>
+              <div class="providers">
+                <section class="provider" id="prov-chatgpt">
+                  <div class="prov-head"><span class="chip" style="--c:var(--plum)">ChatGPT</span><span class="hint">Plus or Pro plan. Chat right here, next to the model.</span></div>
+                  <button id="connect-chatgpt" class="btn btn--soft btn--sm">Continue with ChatGPT</button>
+                  <p id="chatgpt-state" class="hint"></p>
+                </section>
+                <section class="provider" id="prov-claude">
+                  <div class="prov-head"><span class="chip" style="--c:var(--clay)">Claude</span><span class="hint">Pro or Max plan. Chat right here through the Claude Code on this PC, signed in once with your Claude account.</span></div>
+                  <button id="connect-claude-app" class="btn btn--soft btn--sm">Chat here with Claude</button>
+                  <p id="claude-app-state" class="hint"></p>
+                  <details class="claude-other"><summary class="link">Or chat in Claude Desktop or a Claude Code terminal</summary>
+                    <div class="row-gap">
+                      <button id="connect-claude-desktop" class="btn btn--soft btn--xs">Claude Desktop</button>
+                      <button id="connect-claude-code" class="btn btn--soft btn--xs">Claude Code terminal</button>
+                    </div>
+                  </details>
+                  <div id="claude-steps" class="claude-steps" hidden></div>
+                  <p id="claude-state" class="hint"></p>
+                </section>
+              </div>
+              <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="connect-close" class="btn btn--ghost btn--sm">Not now</button>
+              </div>
+            </dialog>
+            <!-- Change cards sit in the conversation; this line only shows while a waiting one is scrolled out of sight -->
+            <div id="proposals" class="pending-bar" hidden></div>
+            <p id="chat-live" class="sr" aria-live="polite"></p>
+            <div id="chat-body" class="chat-body"></div>
+            <div id="chat-now" class="chat-now" hidden></div>
+            <form id="chat-form" class="chat-form" hidden>
+              <textarea id="chat-input" rows="2" aria-label="Message to your AI" placeholder="Describe what you want to change"></textarea>
+              <div class="chat-actions">
+                <select id="chat-model" class="input input--sm" title="Model" aria-label="Model"></select>
+                <button type="submit" id="chat-send" class="btn btn--primary btn--sm" title="Send (Enter)">Send</button>
+              </div>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- What the AI can see / parameter picker: a search over every dimension and global variable in the model -->
+  <dialog id="sees-dialog" class="menu-dialog wide" aria-labelledby="sees-title">
+    <div class="menu-dialog__head">
+      <h2 id="sees-title">What the AI can see</h2>
+      <button id="sees-blank" type="button" class="btn btn--soft btn--sm" title="A parameter that isn't linked to the model; you type its value" hidden><svg class="i"><use href="#i-plus"/></svg>Blank parameter</button>
+      <button id="sees-close" class="icon-btn" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <p id="sees-summary" class="hint"></p>
+    <div class="sees-tools">
+      <div id="sees-seg" class="seg" role="group" aria-label="Show" hidden><span class="seg__thumb"></span><button type="button" data-kind="dims" aria-pressed="true">Dimensions <span class="mono" id="sees-n-dims"></span></button><button type="button" data-kind="globals" aria-pressed="false">Global variables <span class="mono" id="sees-n-globals"></span></button></div>
+      <input id="sees-search" class="input input--sm" aria-label="Search" placeholder="Search dimensions by name, feature or part" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="table-wrap tall"><table class="table"><thead id="sees-head"><tr><th>Dimension</th><th>Feature</th><th>Part</th><th class="num">Value</th><th></th></tr></thead><tbody id="sees-list"></tbody></table></div>
+    <div class="menu-dialog__foot">
+      <p id="sees-foot-text" class="hint">Dimensions, global variables, equations, configurations, custom properties and mates of the open model and every part in it. Nothing is sent anywhere until your AI asks for it.</p>
+      <button id="sees-rescan" class="btn btn--soft btn--sm"><svg class="i"><use href="#i-refresh"/></svg>Read the model again</button>
+    </div>
+  </dialog>
+
+  <!-- Command menu (Ctrl K) -->
+  <dialog id="cmd" class="menu-dialog cmd">
+    <div class="cmd-input"><svg class="i"><use href="#i-search"/></svg><input id="cmd-input" role="combobox" aria-label="Search parameters and commands" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" placeholder="Search parameters and commands" autocomplete="off" spellcheck="false"><kbd class="kbd">Esc</kbd></div>
+    <ul id="cmd-list" class="cmd-list" role="listbox" aria-label="Parameters and commands"></ul>
+  </dialog>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

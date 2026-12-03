@@ -1,0 +1,30 @@
+<Project>
+  <!-- Shared by every project. Bump Version for each release; the tag is v$(Version). -->
+  <PropertyGroup>
+    <Version>0.1.0-beta.1</Version>
+    <Product>SwAssistant</Product>
+    <Company>SwAssistant contributors</Company>
+    <Copyright>Copyright (c) 2026 bigPowder1 and SwAssistant contributors</Copyright>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Every exe lands in one folder (the one the installer packs). -->
+    <AppOutput>$(MSBuildThisFileDirectory)out\app\</AppOutput>
+  </PropertyGroup>
+
+  <!-- SolidWorks' interop assemblies (Dassault's files, never in this repo). Only the types the code uses are
+       compiled in (EmbedInteropTypes), so the app doesn't ship them either. Taken from lib\ when you've copied
+       your own SolidWorks install's api\redist files there (BUILDING.md); otherwise, as on GitHub's build
+       machine, from a public NuGet package, used to compile only (Directory.Build.targets points at it). -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)lib\SolidWorks.Interop.sldworks.dll')">
+    <SwInteropDir>$(MSBuildThisFileDirectory)lib\</SwInteropDir>
+  </PropertyGroup>
+  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)lib\SolidWorks.Interop.sldworks.dll')">
+    <PackageReference Include="BlueByte.SOLIDWORKS.Interops" Version="2025.5.0" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Building from WSL drops the execute bit, which WSL needs to launch an .exe. -->
+  <Target Name="MakeExecutable" AfterTargets="Build" Condition="'$(OS)' != 'Windows_NT' And '$(OutputType)' != 'Library'">
+    <Exec Command="chmod +x &quot;$(OutDir)$(AssemblyName).exe&quot;" />
+  </Target>
+</Project>

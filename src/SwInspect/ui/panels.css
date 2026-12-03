@@ -1,0 +1,167 @@
+/* Panels polish: connect panel, chat history, 3D view panels (layers, section, face card).
+   Loaded after style.css; uses its tokens. */
+
+/* ===== Small segmented controls with a sliding thumb (section axis, face visibility) ===== */
+.seg--sm .seg__thumb{top:2px;height:24px}
+
+/* ===== Connect your AI: once an AI is set up, a short status line, the choices and a close button ===== */
+.connect-head{position:relative}
+.connect-x{position:absolute;top:-6px;right:-6px}
+#connect-dialog.is-set .empty-cube{display:none}
+#connect-dialog.is-set .connect-head h2{padding-right:34px}
+.connect-head h2,.chat-intro h2{font-size:1.2rem;letter-spacing:-.02em;line-height:1.25}
+.connect-now{color:var(--ink)}
+.connect-now b,.provider .hint b{font-weight:600}
+.provider .hint .link{margin-left:2px}
+
+/* ===== Chat: the conversation before "New chat", folded at the top and set apart by a hairline ===== */
+.prev-chat{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.prev-chat>summary{cursor:pointer;list-style:none;justify-self:start;display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;
+  border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:500;color:var(--ink-2);transition:background-color .15s}
+.prev-chat>summary::-webkit-details-marker{display:none}
+.prev-chat>summary:hover{background:var(--soft-2);color:var(--ink)}
+.prev-chat>summary .mono{color:var(--ink-3)}
+.prev-chat>summary .i{width:13px;height:13px;transition:transform .3s var(--ease)}
+.prev-chat[open]>summary .i{transform:rotate(180deg)}
+.prev-chat>.hint{font-size:12.5px}
+.prev-msgs{display:flex;flex-direction:column;gap:12px}
+.prev-msgs .msg{color:var(--ink-2)}
+.prev-msgs .msg.user{color:var(--ink)}
+
+/* ===== Layers: each state is an eye icon with a name for screen readers; the colour dot stays identity ===== */
+.layers button.state{display:inline-grid;place-items:center;width:28px;height:26px;color:var(--ink)}
+.layers button.state .i{width:16px;height:16px}
+.layers li.ghost button.state{color:var(--ink-2)}
+.layers li.hidden button.state{color:var(--ink-3)}
+.layers li.hidden button.state:hover{color:var(--ink)}
+
+/* ===== Section: where the cut is, in mono beside the title ===== */
+.section-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.section-title output{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#section-seg{flex:none}
+#section-seg button{min-width:28px;padding:0 9px}
+
+/* ===== Face card: visibility as one segmented control, "Only this" as a link, then the two actions ===== */
+.pick-info{width:auto;min-width:240px;max-width:min(330px,calc(100% - 16px))}
+.pick-vis{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+.pick-vis .link{font-size:12.5px;color:var(--ink-2)}
+.pick-vis .link:hover{color:var(--ink)}
+.pick-info .row-gap{margin-top:6px}
+
+/* ===== Narrow: the 3D view is short, so the layers list gets the whole height of it ===== */
+@media (max-width:820px){
+  #layers-panel{top:8px;z-index:6;max-height:calc(100% - 16px)}
+  #layers-panel>.hint{display:none}
+}
+
+/* ===== Layers: "Only" appears on the row you point at or tab into (always on touch screens) ===== */
+.layers button.iso{opacity:0;transition:opacity .12s var(--ease-ui),background-color .12s}
+.layers li:hover button.iso,.layers li:focus-within button.iso,.layers button.iso:focus-visible{opacity:1}
+@media (hover:none){.layers button.iso{opacity:1}}
+
+/* ===== Change cards, in the conversation where they were proposed ===== */
+.pslot,.pslot-rest{display:grid;gap:8px}
+.pslot:empty,.pslot-rest:empty{display:none}
+.proposal.settled{animation:none}
+.proposal.failed .pstatus{display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+.proposal.failed .pstatus::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bad)}
+.pfail{font-size:13px;line-height:1.45;color:var(--bad)}
+.pfail span{color:var(--ink-2)}
+/* Decided: one line. "Applied  Overall mast length 770.007 → 760 mm  Undo" */
+.proposal.is-line{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 6px 4px 12px;border-radius:12px;font-size:13px;line-height:1.3}
+.pline-state{flex:none;display:inline-flex;align-items:center;gap:7px;font-weight:500}
+.pline-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.proposal.applied .pline-state::before{background:var(--ok)}
+.proposal.failed .pline-state::before{background:var(--bad)}
+.pline-what{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+.pline-what .pl-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pline-what .mono{flex:none;white-space:nowrap;color:var(--ink-2)}
+.proposal.is-line:is(.discarded,.undone) .pline-what{color:var(--ink-2)}
+.proposal.is-line .btn{flex:none}
+/* "1 change waiting · Review" while the waiting card is out of sight */
+.pending-bar{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px 6px 16px;border-bottom:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:500;animation:rise .2s var(--ease)}
+.pending-bar[hidden]{display:none}
+.pending-bar>span:nth-child(2){flex:1}
+.pending-dot{width:6px;height:6px;border-radius:50%;background:var(--ink);flex:none;margin:0 3px}
+@media (max-width:820px){.pending-bar{position:sticky;top:0;z-index:3}}
+
+/* ===== Sidebar status: busy is normal work, a grey pulsing dot (amber is for real problems) ===== */
+.status.busy .dot{background:var(--ink-2);animation:pulse 1.6s ease-in-out infinite}
+
+/* ===== SolidWorks connection card, from the SolidWorks row ===== */
+.sw-pop{position:fixed;z-index:40;display:grid;gap:12px;padding:14px 16px;font-size:13px;line-height:1.45;animation:rise .2s var(--ease)}
+.sw-pop[hidden]{display:none}
+.sw-pop__state{display:flex;align-items:center;gap:9px}
+.sw-pop__state b{font-weight:500;font-size:13.5px}
+.sw-pop__state .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+.sw-pop__state.ok .dot{background:var(--ok)} .sw-pop__state.warn .dot{background:var(--warn)} .sw-pop__state.off .dot{background:var(--bad)}
+.sw-pop__state.busy .dot{background:var(--ink-2);animation:pulse 1.6s ease-in-out infinite}
+.sw-pop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.sw-pop dt{color:var(--ink-2)}
+.sw-pop dd{margin:0;min-width:0}
+.sw-pop dd b{font-weight:600}
+.sw-pop dd .mono,.sw-pop .type{color:var(--ink-2);font-size:12px}
+.sw-pop .path{display:block;margin-top:3px;font-size:12px;line-height:1.45;word-break:break-all}
+.sw-pop__sees{justify-self:start;font-size:13px}
+
+/* ===== What the AI can see / Add a parameter: dimensions or global variables ===== */
+.sees-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sees-tools .seg{flex:none}
+.sees-tools .seg[hidden]{display:none}
+.sees-tools .seg .mono{margin-left:4px;color:var(--ink-2);font-size:12px}
+.sees-tools .seg button[aria-pressed="true"] .mono{color:var(--ink-2)}
+.sees-tools input{flex:1;min-width:200px;width:auto}
+#sees-blank{flex:none}
+#sees-blank[hidden]{display:none}
+.table td.eq{font:400 12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#sees-list .link{font-size:13px;color:var(--ink)}
+.pslot,.pslot-rest{grid-template-columns:minmax(0,1fr)}
+.pline-what .names{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+.layers button:focus-visible{outline-offset:-2px}
+@media (max-width:560px){
+  #sees-dialog .table :is(th,td):is(:nth-child(2),:nth-child(3)):not([colspan]){display:none}
+  #sees-dialog .menu-dialog__foot .hint{display:none}
+  #sees-dialog .menu-dialog__foot{justify-content:flex-end}
+}
+
+/* ===== Picker: "On the sheet" instead of Add, a link to that row ===== */
+.on-sheet{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:background-color .15s,color .15s}
+.on-sheet .i{width:14px;height:14px;color:var(--ok)}
+.on-sheet:hover{background:var(--soft);color:var(--ink)}
+#sees-dialog.is-pick .menu-dialog__foot .hint{display:block}
+@media (max-width:560px){.on-sheet{height:auto;min-height:28px;padding:3px 6px;white-space:normal;line-height:1.2;text-align:left}}
+
+/* ===== View selector: it has the whole view; the Section panel steps aside, the hint wraps rather than clips ===== */
+.viewport-wrap.is-choosing-view #section-panel{display:none}
+.view-hint{z-index:8;left:14px;right:14px;width:fit-content;max-width:calc(100% - 28px);margin-inline:auto;transform:none;white-space:normal;text-align:center;text-wrap:balance}
+
+/* ===== Failed change: the feature it names lights up in the 3D view ===== */
+.pfail .feat-link{font:inherit;font-weight:500;color:inherit;text-decoration-color:currentColor}
+
+/* ===== Command menu: with nothing typed, a quiet line says more commands are a few letters away ===== */
+.cmd-list .none.more{min-height:32px;font-size:12.5px}
+
+/* ===== "AI sees 37 dims · 36 globals": the row's right padding is only hover fill, so the words get it ===== */
+@media (min-width:821px){.side-foot .sees{padding-right:2px}}
+
+/* ===== Settings (gear in the sidebar): the app's own settings, as switches ===== */
+.app-pop{position:fixed;z-index:40;display:grid;gap:8px;padding:12px 10px;font-size:13px;line-height:1.45;animation:rise .2s var(--ease)}
+.app-pop[hidden]{display:none}
+.app-pop__head{display:flex;align-items:baseline;gap:8px;padding:2px 8px 4px}
+.app-pop__head b{font-weight:600;font-size:13.5px}
+.app-pop__head .mono{color:var(--ink-2);font-size:12px}
+.app-pop__rows{display:grid;gap:2px}
+.app-switch{display:flex;align-items:flex-start;gap:14px;width:100%;padding:9px 8px;border-radius:10px;text-align:left;color:var(--ink);transition:background-color .12s}
+.app-switch:hover:not(:disabled){background:var(--soft)}
+.app-switch:focus-visible{outline-offset:-2px}
+.app-switch:disabled{cursor:default}
+.app-switch:disabled .switch{opacity:.45}
+.app-switch__text{flex:1;min-width:0;display:grid;gap:2px}
+.app-switch__text b{font-weight:500;font-size:13.5px}
+.app-switch__text span{color:var(--ink-2);font-size:12.5px}
+.switch{flex:none;position:relative;width:30px;height:18px;margin-top:2px;border-radius:999px;background:var(--soft-2);box-shadow:inset 0 0 0 1px var(--line);transition:background-color .2s var(--ease)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--raised);box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .2s var(--ease),background-color .2s var(--ease)}
+[aria-checked="true"] .switch{background:var(--btn);box-shadow:none}
+[aria-checked="true"] .switch::after{transform:translateX(12px);background:var(--btn-ink)}
+.app-pop__update{margin:0;padding:2px 8px;font-size:12.5px}
+.app-pop__foot{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:2px;padding:10px 8px 2px;border-top:1px solid var(--line);font-size:12.5px}

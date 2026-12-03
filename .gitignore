@@ -1,0 +1,7 @@
+bin/
+obj/
+out/
+dist/
+*.user
+# SolidWorks interop assemblies: copy them from your SolidWorks install (BUILDING.md). Never commit them.
+lib/

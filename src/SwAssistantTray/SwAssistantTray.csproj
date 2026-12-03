@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- SwAssistant.exe: the app people start. Runs the server (SwInspect.exe serve) in the background, shows
+       the page in its own window (WebView2), and sits in the notification area with a short menu. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SwAssistant</AssemblyName>
+    <RootNamespace>SwAssistantTray</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutDir>$(AppOutput)</OutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Settings shared with the server (the page's settings menu). -->
+    <Compile Include="../Shared/AppSettings.cs" Link="Shared/AppSettings.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,35 @@
+name: Something isn't working
+description: Report a problem with SwAssistant
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SwAssistant version
+      description: Right-click the SwAssistant icon in the notification area; the version is in the menu.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: solidworks
+    attributes:
+      label: SolidWorks version
+      placeholder: SOLIDWORKS 2025 SP2, or 3DEXPERIENCE R2026x
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AI were you using?
+      options: [None, Claude (in SwAssistant), Claude Desktop, Claude Code, ChatGPT]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Tray menu, "Open the log folder". Attach or paste the newest swassistant-*.log and server-*.log. Check they don't contain anything private (file names of your models appear in them).
+      render: text
