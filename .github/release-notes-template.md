@@ -3,7 +3,7 @@
 
 **Install:** run it. The beta isn't code-signed yet, so Windows says "Windows protected your PC": click **More info**, then **Run anyway**. Step-by-step guide: https://bigpowder1.github.io/swassistant/install.html
 
-**Updating?** Run the new installer over the old one. Your parameter sheets, AI sign-in and settings are kept.
+**Updating?** SwAssistant updates itself: click **Restart to update** when it appears (bottom left in SwAssistant). Or run this installer over the old one. Your parameter sheets, AI sign-in and settings are kept.
 
 ### What's new in {VERSION}
 {CHANGES}
