@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.2
 
 - SwAssistant updates itself, like a normal app: a new version downloads in the background (checked against its
   checksum), then **Restart to update** at the bottom left installs it and opens SwAssistant again. Or it
