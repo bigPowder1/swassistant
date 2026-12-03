@@ -41,7 +41,14 @@ namespace SwInspect
             Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             // Anything that escapes goes to stderr, which the tray app keeps in the log folder.
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Console.Error.WriteLine($"{DateTime.Now:s} crashed: {e.ExceptionObject}");
-            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, e) => { Console.Error.WriteLine($"{DateTime.Now:s} background task failed: {e.Exception}"); e.SetObserved(); };
+            // Background SolidWorks calls nobody waited for (scans while SolidWorks is closed, say): one line each.
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, e) =>
+            {
+                var inner = e.Exception.Flatten().InnerExceptions;
+                bool expected = inner.All(x => x is InvalidOperationException && x.Message.StartsWith("SolidWorks is not running"));
+                if (!expected) Console.Error.WriteLine($"{DateTime.Now:s} background task failed: {e.Exception.Flatten()}");
+                e.SetObserved();
+            };
             string command = args.FirstOrDefault() ?? "dump";
             JsonConvert.DefaultSettings = () => new JsonSerializerSettings { FloatFormatHandling = FloatFormatHandling.String };
             if (command == "serve")

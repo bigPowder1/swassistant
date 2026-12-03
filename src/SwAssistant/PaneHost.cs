@@ -18,6 +18,7 @@ namespace SwAssistant
         static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
         static string AppDir => Path.GetDirectoryName(Path.GetDirectoryName(typeof(PaneHost).Assembly.Location));
         bool connecting;
+        string server;   // http://localhost:{port}/ once connected
 
         public PaneHost()
         {
@@ -38,8 +39,14 @@ namespace SwAssistant
                 web.CoreWebView2.WebMessageReceived += async (s, e) => { if (e.TryGetWebMessageAsString() == "retry") await Connect(); };
                 web.CoreWebView2.NavigationCompleted += async (s, e) =>
                 {
-                    // The server went away (quit, or restarted on another port): find it again.
-                    if (!e.IsSuccess && !connecting) await Connect();
+                    // The server went away (quit, or restarted on another port): find it again. Only for the
+                    // server's own page; a replaced navigation (OperationCanceled) is not a failure, and reacting
+                    // to it would loop: "Starting" replaces the page, the page replaces "Starting", and so on.
+                    if (e.IsSuccess || connecting || e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
+                    if (server == null || !web.CoreWebView2.Source.StartsWith(server, StringComparison.OrdinalIgnoreCase)) return;
+                    AddIn.Log($"Page failed to load ({e.WebErrorStatus}); reconnecting.");
+                    await Task.Delay(1000);
+                    await Connect();
                 };
                 // Links that leave SwAssistant (help, sign-in) open in the normal browser.
                 web.CoreWebView2.NewWindowRequested += (s, e) => { e.Handled = true; Open(e.Uri); };
@@ -72,8 +79,8 @@ namespace SwAssistant
                         port = await Running();
                     }
                 }
-                if (port == 0) Show("SwAssistant didn't start.", "Its log folder is in the tray menu.");
-                else web.CoreWebView2.Navigate($"http://localhost:{port}/");
+                if (port == 0) { server = null; AddIn.Log("The server didn't start within 30 s."); Show("SwAssistant didn't start.", "Its log folder is in SwAssistant's tray menu (the icon by the clock)."); }
+                else { server = $"http://localhost:{port}/"; web.CoreWebView2.Navigate(server); }
             }
             catch (Exception ex)
             {
