@@ -4,35 +4,46 @@
 that matter, give them limits and rules, try new values in a live 3D preview, and let the AI suggest changes that
 you approve before anything happens in SolidWorks.
 
-![SwAssistant next to a part, with its parameter sheet and 3D view](docs/screenshot.png)
+![SwAssistant with a mast part: the parameter sheet, and the 3D view previewing a longer mast](docs-site/img/app.png)
 
 > **Beta.** This is an early version for testers. It never saves your SolidWorks files, but keep backups and
-> please [report anything odd](#reporting-a-problem).
+> please [report anything odd](#reporting-a-problem). SwAssistant is an independent project, not affiliated with
+> or endorsed by Dassault Systèmes.
+
+**Download page with pictures and an install guide: <https://bigpowder1.github.io/swassistant/>**
 
 ## Download
 
-**[⬇ Download the latest version](https://github.com/bigPowder1/swassistant/releases/latest)**: on that page,
-under *Assets*, click **`SwAssistant-…-win-x64-setup.exe`**.
+| | |
+|---|---|
+| **Windows 10/11 (64-bit)** | [`SwAssistant-<version>-win-x64-setup.exe`](https://github.com/bigPowder1/swassistant/releases/latest) |
+
+The file is under *Assets* on the [latest release page](https://github.com/bigPowder1/swassistant/releases/latest).
 
 You need:
-- Windows 10 or 11 (64-bit)
-- SolidWorks (tested with SolidWorks 2026; 2023 and later should work)
-- For the AI chat (optional): a Claude or ChatGPT account. No API key needed.
+- SolidWorks 2023 or later (tested with SolidWorks 2026)
+- For the AI chat (optional): a ChatGPT Plus/Pro or Claude Pro/Max plan. No API key needed.
 
-## Install
+## Installing (the beta isn't code-signed yet)
 
-1. Run the `SwAssistant-…-setup.exe` file you downloaded.
-2. Windows may show **"Windows protected your PC"**. That's because the installer isn't code-signed yet (signing
-   costs money; it may come later). Click **More info**, then **Run anyway**.
-3. Click through the installer. It installs for you only and doesn't need admin rights. Options:
+Code-signing costs money, so Windows warns the first time. This is expected. Full guide with every screen:
+[install guide](https://bigpowder1.github.io/swassistant/install.html).
+
+1. Run the `SwAssistant-…-setup.exe` you downloaded. If **"Windows protected your PC"** appears, click
+   **More info**, then **Run anyway**. On PCs with **Smart App Control** turned on, Windows blocks unsigned apps
+   with no "Run anyway" button; SwAssistant can't be installed there until a signed version is out.
+2. Click through the installer. It installs for you only and doesn't need admin rights. Options:
    - **Start SwAssistant when I sign in** (on by default): it waits quietly in the notification area.
    - **Show SwAssistant inside SolidWorks** (off by default): adds a SwAssistant tab to SolidWorks' task pane.
      Windows asks for admin rights once for this. You can turn it on later in SwAssistant's settings instead.
-4. At the end, leave **Start SwAssistant now** ticked. The SwAssistant window opens.
+3. At the end, leave **Start SwAssistant now** ticked. The SwAssistant window opens.
 
 Next time, open it from the Start menu: type **SwAssistant**. Closing the window keeps SwAssistant running in the
 notification area (bottom right, next to the clock; it may be under the **^**), so it opens again instantly. To
 stop it completely: right-click that icon, **Quit SwAssistant**.
+
+**Updating:** SwAssistant tells you when a new version is out. Run the new installer over the old one; your
+parameter sheets and settings are kept.
 
 To uninstall: Windows Settings → Apps → SwAssistant → Uninstall. It asks whether to keep your parameter sheets
 and settings.

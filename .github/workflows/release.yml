@@ -45,11 +45,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = '${{ steps.version.outputs.version }}'
-          $lines = Get-Content CHANGELOG.md
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
           $start = [array]::IndexOf($lines, "## $v")
           if ($start -lt 0) { throw "CHANGELOG.md has no '## $v' section." }
           $notes = @()
           foreach ($l in $lines[($start + 1)..($lines.Count - 1)]) { if ($l -like '## *') { break }; $notes += $l }
-          $notes += '', '**Install:** download `SwAssistant-' + $v + '-win-x64-setup.exe` below and run it. Windows may say "Windows protected your PC": click **More info**, then **Run anyway** (the installer isn''t code-signed yet).'
-          $notes -join "`n" | Out-File -Encoding utf8 notes.md
+          # The template (download, install guide, updating) around this version's CHANGELOG section.
+          $template = (Get-Content .github/release-notes-template.md -Raw -Encoding utf8) -replace '(?s)^<!--.*?-->\s*', ''
+          $template.Replace('{VERSION}', $v).Replace('{CHANGES}', ($notes -join "`n").Trim()) | Out-File -Encoding utf8 notes.md
           gh release create "v$v" dist/*.exe dist/*.sha256 --draft --title "SwAssistant $v" --notes-file notes.md

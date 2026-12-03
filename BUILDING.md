@@ -41,6 +41,17 @@ The UI is plain ES modules in `src/SwInspect/ui` (no build step); edits show aft
 Releases are built by GitHub Actions: bump `<Version>` in `Directory.Build.props`, add a CHANGELOG entry, and
 push a tag `v<version>`. The workflow checks the tag matches, builds, and uploads a draft release.
 
+## Download site
+
+`docs-site/` is the download page and install guide at <https://bigpowder1.github.io/swassistant/>: plain HTML,
+CSS and a little JavaScript (the download buttons fetch the latest installer's link from GitHub's API; without
+JavaScript they go to the latest release page). `.github/workflows/pages.yml` publishes it on every push to `main`
+that changes it. To preview it, open `docs-site/index.html` in a browser (fonts load only when it's served, e.g.
+`python3 -m http.server -d docs-site`).
+
+Releases: the draft's notes come from `.github/release-notes-template.md` with this version's section of
+`CHANGELOG.md` filled in.
+
 ## Where things are kept on a user's PC
 
 | | |

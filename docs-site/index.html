@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SwAssistant: an AI assistant for SolidWorks</title>
+  <meta name="description" content="Free Windows app for SolidWorks: name the dimensions that matter, preview changes live in 3D, push them to SolidWorks, and let Claude or ChatGPT (your own plan, no API key) suggest changes you approve.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="SwAssistant: an AI assistant for SolidWorks">
+  <meta property="og:description" content="Parameter sheet, live 3D preview and Claude or ChatGPT for SolidWorks. Free, Windows.">
+  <meta property="og:image" content="https://bigpowder1.github.io/swassistant/img/app.png">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <script src="js/site.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-down" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l6 2.2v4.6c0 3.9-2.6 6.7-6 8.2-3.4-1.5-6-4.3-6-8.2V4.7z"/><path d="M10 7v4M10 13.6v.1"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="img/logo.svg" alt="" width="30" height="30">SwAssistant</a>
+      <nav class="site" aria-label="Main">
+        <ul>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#start">Getting started</a></li>
+          <li><a href="install.html">Install guide</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://github.com/bigPowder1/swassistant">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <h1>Change your SolidWorks model by the numbers that matter</h1>
+      <p class="lead">SwAssistant is a free app that sits next to SolidWorks. Name the dimensions that matter, give
+        them limits and rules, try new values in a live 3D preview, then push them to SolidWorks in one click. Connect
+        the Claude or ChatGPT plan you already have, and the AI suggests changes that you approve first.</p>
+      <div class="actions">
+        <a class="button" data-download href="https://github.com/bigPowder1/swassistant/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for Windows</a>
+        <a class="button secondary" href="install.html">How to install</a>
+      </div>
+      <p class="note version" data-version>Free and open source. Beta.</p>
+      <figure class="shot">
+        <img src="img/app.png" width="1600" height="956" alt="SwAssistant with a hydrofoil mast open: the parameter sheet on the right with Overall mast length changed from 700 to 760 mm, and the 3D view previewing the longer mast with the dimension drawn on it. A card offers Push to SolidWorks or Discard.">
+        <figcaption>Change a value and the 3D view previews it with the dimension drawn on the model. Nothing changes in SolidWorks until you push.</figcaption>
+      </figure>
+    </div>
+
+    <section class="alt" id="download" aria-labelledby="download-h">
+      <div class="wrap">
+        <h2 id="download-h">Download</h2>
+        <p class="intro">One installer. It installs for your Windows account only, with no admin password, and
+          keeps itself out of the way in the notification area.</p>
+        <div class="download-card">
+          <div>
+            <p class="os">Windows 10 / 11 <span class="recommended-tag" data-recommended hidden>This computer</span></p>
+            <p class="detail">64-bit installer (.exe). Tells you when a new version is out.</p>
+            <a class="download" data-download href="https://github.com/bigPowder1/swassistant/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download SwAssistant</a>
+            <p class="file" data-file>SwAssistant-&hellip;-win-x64-setup.exe</p>
+            <p class="note" data-os-note hidden></p>
+            <p class="note">All files and the release notes are on the <a href="https://github.com/bigPowder1/swassistant/releases/latest">latest release page</a>.</p>
+          </div>
+          <div>
+            <p class="needs-title">You need</p>
+            <ul class="needs">
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>SolidWorks</b>, 2023 or later. Tested on SolidWorks 2026.</span></li>
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>Windows 10 or 11</b>, 64-bit.</span></li>
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>For the AI (optional):</b> a ChatGPT Plus or Pro plan, or a Claude Pro or Max plan. No API key. Everything else works without one.</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout">
+          <svg aria-hidden="true"><use href="#i-shield"/></svg>
+          <div>
+            <p><strong>Windows will warn you the first time.</strong> The beta isn't code-signed yet (signing costs
+              money), so Windows says <em>"Windows protected your PC"</em>. Click <span class="ui">More info</span>,
+              then <span class="ui">Run anyway</span>. The <a href="install.html">install guide</a> shows every
+              screen.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" aria-labelledby="start-h">
+      <div class="wrap">
+        <h2 id="start-h">Getting started</h2>
+        <p class="intro">Five minutes from download to your first change.</p>
+        <ol class="steps four">
+          <li>
+            <h3>Install and start it</h3>
+            <p>Run the installer and leave <span class="ui">Start SwAssistant now</span> ticked. Next time, find
+              it in the Start menu.</p>
+          </li>
+          <li>
+            <h3>Open your model</h3>
+            <p>Open a part or assembly in SolidWorks. SwAssistant shows it in 3D within a few seconds.</p>
+          </li>
+          <li>
+            <h3>Add parameters</h3>
+            <p>Click <span class="ui">Add parameter</span>, pick a dimension or global variable, name it and give it
+              limits. Add rules in plain words.</p>
+          </li>
+          <li>
+            <h3>Preview, then push</h3>
+            <p>Type a value or drag its slider: the 3D view updates. Happy? <span class="ui">Push to
+              SolidWorks</span>. Undo puts it back.</p>
+          </li>
+        </ol>
+
+        <div class="feature narrow-shot">
+          <div class="feature-text">
+            <h3>Bring your own AI</h3>
+            <p>Connect the ChatGPT or Claude plan you already pay for: sign in once, no API key. The AI reads your
+              model and your parameter sheet, follows your rules, and proposes changes as a card with an
+              <span class="ui">Apply</span> button. Nothing changes until you click it, and SwAssistant never
+              saves your files.</p>
+            <p>Using Claude Desktop or Claude Code already? SwAssistant can connect them to your SolidWorks too.</p>
+          </div>
+          <figure class="shot">
+            <img src="img/connect.png" width="760" height="1440" loading="lazy" alt="The Your AI panel: ChatGPT (Plus or Pro plan, with a Switch to ChatGPT button) and Claude (Pro or Max plan, connected through Claude Code), with suggested questions below.">
+          </figure>
+        </div>
+
+        <div class="feature flip">
+          <div class="feature-text">
+            <h3>Or keep it inside SolidWorks</h3>
+            <p>Turn on <span class="ui">Show inside SolidWorks</span> and SwAssistant gets its own tab in
+              SolidWorks' task pane, on the right. It's the same app, so the two always agree.</p>
+            <p>Windows asks for admin rights once to set this up. Turn it on while installing, or later from the
+              gear at the bottom left of SwAssistant.</p>
+          </div>
+          <figure class="shot">
+            <img src="img/inside-solidworks.png" width="1400" height="1163" loading="lazy" alt="SolidWorks with the mast part open and the SwAssistant tab in its task pane on the right, showing the 3D preview and the parameter sheet.">
+          </figure>
+        </div>
+
+        <div class="feature">
+          <div class="feature-text">
+            <h3>Settings in one place</h3>
+            <p>The gear at the bottom left: show inside SolidWorks, start with Windows, the daily update check,
+              the log folder and <span class="ui">Report a problem</span>. The icon by the clock has the same menu.</p>
+          </div>
+          <figure class="shot">
+            <img src="img/settings.png" width="1400" height="748" loading="lazy" alt="SwAssistant's settings menu with switches for Show inside SolidWorks, Start with Windows and Check for updates, and links to check for a new version, report a problem and open the log folder.">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="alt" id="faq" aria-labelledby="faq-h">
+      <div class="wrap">
+        <h2 id="faq-h">FAQ</h2>
+        <div class="faq">
+          <details>
+            <summary>Will it change or save my files?</summary>
+            <p>It never saves. A change only happens in SolidWorks when you click <span class="ui">Push to
+              SolidWorks</span> (or <span class="ui">Apply</span> on an AI suggestion), and
+              <span class="ui">Undo</span> puts it back. Previews are made on a hidden copy, so your open model isn't
+              touched. You save in SolidWorks, as usual.</p>
+          </details>
+          <details>
+            <summary>Do I need an AI subscription?</summary>
+            <p>No. The parameter sheet, rules, live preview and push all work without one. For the AI chat you use
+              your own ChatGPT (Plus or Pro) or Claude (Pro or Max) plan. You never paste an API key, and
+              SwAssistant never sees your password.</p>
+          </details>
+          <details>
+            <summary>Is my model uploaded anywhere?</summary>
+            <p>No. SwAssistant runs on your PC and only accepts connections from your PC. The only things that
+              leave it are what the AI you connected asks about (the model summary, the parameters and the
+              pictures it requests), sent under your own account. There is no telemetry; the only other request is
+              the daily check on GitHub for a new version, which you can turn off.</p>
+          </details>
+          <details>
+            <summary>Which SolidWorks versions work?</summary>
+            <p>It's tested on SolidWorks 2026 and should work with 2023 and later. If yours doesn't, please
+              <a href="https://github.com/bigPowder1/swassistant/issues">report it</a> with the version.</p>
+          </details>
+          <details>
+            <summary>Does it work with assemblies?</summary>
+            <p>Yes. One limit in this beta: previewing a change in an assembly updates the changed parts but
+              doesn't re-solve the mates. Pushing to SolidWorks does the full rebuild.</p>
+          </details>
+          <details>
+            <summary>Why does Windows warn me when I install it?</summary>
+            <p>Code-signing certificates cost money and this beta isn't signed yet. Windows warns about any new,
+              unsigned app. The <a href="install.html">install guide</a> explains each warning and what to
+              click. The source code is all <a href="https://github.com/bigPowder1/swassistant">on GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>How do I update or uninstall it?</summary>
+            <p>SwAssistant tells you when a new version is out. Download it and run the installer over the old one;
+              your parameter sheets and settings are kept.</p>
+            <p>To uninstall: Windows Settings &rarr; Apps &rarr; SwAssistant &rarr; Uninstall. It asks whether to
+              keep your parameter sheets and settings.</p>
+          </details>
+          <details>
+            <summary>Is this made by Dassault Systèmes?</summary>
+            <p>No. SwAssistant is an independent, open-source project. It isn't affiliated with or endorsed by
+              Dassault Systèmes, Anthropic or OpenAI.</p>
+          </details>
+          <details>
+            <summary>Something's wrong. Where do I report it?</summary>
+            <p>In SwAssistant: the gear &rarr; <span class="ui">Report a problem</span>. It opens a form on
+              <a href="https://github.com/bigPowder1/swassistant/issues">GitHub</a> with your version filled in.
+              Attaching the log helps (gear &rarr; <span class="ui">Open the log folder</span>); check it first, as
+              it contains your model file names.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <p>SwAssistant is free and open source under the MIT licence.
+        <a href="https://github.com/bigPowder1/swassistant">Source code</a> &middot;
+        <a href="https://github.com/bigPowder1/swassistant/issues">Report a problem</a> &middot;
+        <a href="install.html">Install guide</a></p>
+      <p>SOLIDWORKS is a registered trademark of Dassault Systèmes SolidWorks Corporation. SwAssistant is not
+        affiliated with or endorsed by Dassault Systèmes, Anthropic or OpenAI.</p>
+    </div>
+  </footer>
+</body>
+</html>

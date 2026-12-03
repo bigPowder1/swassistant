@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- SwAssistant's logo: a view cube, the same as the app's sidebar cube at rest. -->
+  <path fill="#99c3ef" d="M16 3L27.26 9.5L16 16L4.74 9.5Z"/>
+  <path fill="#3a8be0" d="M4.74 9.5L16 16L16 29L4.74 22.5Z"/>
+  <path fill="#2b629c" d="M27.26 9.5L27.26 22.5L16 29L16 16Z"/>
+</svg>

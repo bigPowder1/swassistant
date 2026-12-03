@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Install help ("Windows protected your PC", the SolidWorks task pane)
+    url: https://bigpowder1.github.io/swassistant/install.html
+    about: The beta isn't code-signed yet; the install guide explains the warnings and what to click.

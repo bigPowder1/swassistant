@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install guide: SwAssistant</title>
+  <meta name="description" content="How to install the SwAssistant beta on Windows, including the warnings Windows shows for new unsigned apps, and how to show it inside SolidWorks.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <script src="js/site.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-down" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l6 2.2v4.6c0 3.9-2.6 6.7-6 8.2-3.4-1.5-6-4.3-6-8.2V4.7z"/><path d="M10 7v4M10 13.6v.1"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="img/logo.svg" alt="" width="30" height="30">SwAssistant</a>
+      <nav class="site" aria-label="Main">
+        <ul>
+          <li><a href="index.html#download">Download</a></li>
+          <li><a href="index.html#start">Getting started</a></li>
+          <li><a href="install.html" aria-current="page">Install guide</a></li>
+          <li><a href="index.html#faq">FAQ</a></li>
+          <li><a href="https://github.com/bigPowder1/swassistant">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <h1>Install guide</h1>
+      <p class="lead">The beta installer isn't code-signed yet, so Windows warns you the first time. This page shows
+        what each warning means and what to click. You only do this once.</p>
+      <div class="actions">
+        <a class="button" data-download href="https://github.com/bigPowder1/swassistant/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for Windows</a>
+      </div>
+      <p class="note version" data-version></p>
+      <p class="note" data-os-note hidden></p>
+    </div>
+
+    <section class="alt" id="install" aria-labelledby="install-h">
+      <div class="wrap prose">
+        <h2 id="install-h">Install on Windows 10 / 11</h2>
+        <ol>
+          <li><strong>Download</strong> <code>SwAssistant-&hellip;-win-x64-setup.exe</code>. If your browser says
+            the file "isn't commonly downloaded", keep it: in Edge, <span class="ui">&hellip; &rarr; Keep &rarr; Show
+            more &rarr; Keep anyway</span>; in Chrome, <span class="ui">Keep</span>.</li>
+          <li><strong>Run it.</strong> A blue <em>"Windows protected your PC"</em> box (Microsoft Defender
+            SmartScreen) appears because the app is new and unsigned. Click <span class="ui">More info</span>, check
+            that the app is <code>SwAssistant-&hellip;-setup.exe</code>, then click <span class="ui">Run
+            anyway</span>.</li>
+          <li><strong>Choose the options.</strong> SwAssistant installs for your Windows account only; no admin
+            password is needed for the app itself.
+            <ul>
+              <li><span class="ui">Start SwAssistant when I sign in to Windows</span> (on by default): it waits in
+                the notification area, ready when you open SolidWorks.</li>
+              <li><span class="ui">Show SwAssistant inside SolidWorks as a task pane</span> (off by default): Windows
+                asks for admin rights once to set this up. You can also turn it on later.</li>
+              <li><span class="ui">Add a desktop shortcut</span> (off by default).</li>
+            </ul>
+          </li>
+          <li><strong>Finish</strong> with <span class="ui">Start SwAssistant now</span> ticked. The SwAssistant
+            window opens. Next time, type <em>SwAssistant</em> in the Start menu.</li>
+        </ol>
+        <div class="callout">
+          <svg aria-hidden="true"><use href="#i-shield"/></svg>
+          <div>
+            <p><strong>No "Run anyway" button?</strong> Some new Windows 11 PCs have <em>Smart App Control</em> on,
+              which blocks unsigned apps completely. Check <span class="ui">Windows Security &rarr; App &amp; browser
+              control &rarr; Smart App Control</span>. If it's <em>On</em>, SwAssistant can't be installed on that
+              PC until a signed version is out. (Turning Smart App Control off can't be undone without resetting
+              Windows, so we don't ask you to.)</p>
+            <p>A work PC may also block new apps by company policy. Ask your IT team.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="using" aria-labelledby="using-h">
+      <div class="wrap prose">
+        <h2 id="using-h">Where SwAssistant lives</h2>
+        <ul>
+          <li><strong>Its window</strong> opens from the Start menu. Closing it keeps SwAssistant running, so it
+            opens again instantly.</li>
+          <li><strong>The icon by the clock</strong> (it may be under the <span class="ui">^</span>): click it to
+            open SwAssistant, right-click for the menu. <span class="ui">Quit SwAssistant</span> stops it
+            completely.</li>
+          <li><strong>Settings</strong>: the gear at the bottom left of SwAssistant.</li>
+        </ul>
+
+        <h3 id="solidworks">Show it inside SolidWorks</h3>
+        <ol>
+          <li>In SwAssistant, click the gear (bottom left) and turn on <span class="ui">Show inside
+            SolidWorks</span>. Windows asks for admin rights once: click <span class="ui">Yes</span>.</li>
+          <li>Restart SolidWorks. A SwAssistant tab appears in the task pane on the right (the column of icons next
+            to the model). Click it.</li>
+        </ol>
+        <p>Not there? In SolidWorks, <span class="ui">Tools &rarr; Add-Ins</span>, and tick both boxes next to
+          <em>SwAssistant</em>. The task pane needs the Microsoft Edge WebView2 Runtime, which Windows 11 already
+          has; the installer tells you if it's missing.</p>
+
+        <h3 id="ai">Connect your AI</h3>
+        <p>Click the AI status at the bottom left of SwAssistant and pick one:</p>
+        <ul>
+          <li><strong>ChatGPT</strong> (Plus or Pro plan): sign in with your ChatGPT account in the browser window
+            that opens, then chat in the <span class="ui">Chat</span> tab.</li>
+          <li><strong>Claude</strong> (Pro or Max plan): needs <a href="https://claude.com/code">Claude Code</a>
+            installed and signed in on this PC; then chat in the <span class="ui">Chat</span> tab. Or add
+            SwAssistant to the Claude Desktop app with one click and chat there.</li>
+        </ul>
+        <p>SwAssistant never asks for an API key or your password.</p>
+      </div>
+    </section>
+
+    <section class="alt" id="updates" aria-labelledby="updates-h">
+      <div class="wrap prose">
+        <h2 id="updates-h">Updates and uninstalling</h2>
+        <p><strong>Updates:</strong> once a day SwAssistant checks GitHub for a new version and tells you with a
+          notification. Download the new installer and run it over the old one; your parameter sheets, AI sign-in
+          and settings are kept. Turn the check off in Settings (the gear).</p>
+        <p><strong>Uninstall:</strong> <span class="ui">Windows Settings &rarr; Apps &rarr; Installed apps &rarr;
+          SwAssistant &rarr; Uninstall</span>. It asks whether to also delete your parameter sheets, settings, AI
+          sign-in and logs (kept unless you say yes). Your SolidWorks files are never touched.</p>
+      </div>
+    </section>
+
+    <section id="trouble" aria-labelledby="trouble-h">
+      <div class="wrap prose">
+        <h2 id="trouble-h">If something's wrong</h2>
+        <ul>
+          <li><strong>"SwAssistant isn't running"</strong>: right-click the icon by the clock &rarr;
+            <span class="ui">Restart SwAssistant</span>, or start it again from the Start menu.</li>
+          <li><strong>"SolidWorks isn't running"</strong>: start SolidWorks and open a part or assembly.
+            SwAssistant connects by itself within a few seconds.</li>
+          <li><strong>Anything else</strong>: the gear &rarr; <span class="ui">Report a problem</span> opens a form
+            on <a href="https://github.com/bigPowder1/swassistant/issues">GitHub</a> with your version filled in.
+            Attaching the log helps (gear &rarr; <span class="ui">Open the log folder</span>); check it first, as it
+            contains your model file names.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <p><a href="index.html">SwAssistant home</a> &middot;
+        <a href="https://github.com/bigPowder1/swassistant">Source code</a> &middot;
+        <a href="https://github.com/bigPowder1/swassistant/issues">Report a problem</a></p>
+      <p>SOLIDWORKS is a registered trademark of Dassault Systèmes SolidWorks Corporation. SwAssistant is not
+        affiliated with or endorsed by Dassault Systèmes, Anthropic or OpenAI.</p>
+    </div>
+  </footer>
+</body>
+</html>
