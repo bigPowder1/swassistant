@@ -8,7 +8,9 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { DimensionOverlay } from './dimension.js';
 import { hex, isDark } from './theme.js';
 
-function decode(b64, Type = Float32Array) {
+// Base64 from the server, or an array already decoded (a preview regrouped in the page).
+export function decode(b64, Type = Float32Array) {
+  if (typeof b64 !== 'string') return b64;
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -134,11 +136,13 @@ export class Viewer {
 
   // data: the exported scene (/api/scene/active): meshes, and the components that place them. mode is 'model'.
   setScene(data, mode = 'model') {
-    if (data.assembly !== this.modelName) this.framed = false;
+    const sameModel = data.assembly === this.modelName && this.mode === mode;
+    if (!sameModel) this.framed = false;
     this.mode = mode;
     this.modelName = data.assembly;
     this.base.clear();
-    this.clearDimension();
+    // The same model again (a live preview): its dimensions stay up until they're redrawn on the new geometry.
+    if (!sameModel) this.clearDimension();
     this.geometries = new Map();
     this.components = [];
     this.palette = {};
@@ -204,14 +208,60 @@ export class Viewer {
     this.dimension.clear();
   }
 
-  // A SolidWorks dimension on the open model (from /api/dimension: points in mm, model space), drawn the way
-  // SolidWorks places it: the dimension line through its text position, extension lines to what it measures.
-  showModelDimension(d, label) {
-    if (!d?.found || this.mode !== 'model') { this.dimension.clear(); return; }
+  // A SolidWorks dimension on the open model (from /api/dimension: points in mm, model space), drawn where
+  // SolidWorks places it, with extension lines to what it measures. A linear one is moved out to stand clear of
+  // the part. key: one of several shown at once.
+  showModelDimension(key, d, label) {
+    if (!d?.found || this.mode !== 'model') { this.dimension.remove(key); return; }
     const v = p => new THREE.Vector3(p[0], p[1], p[2]);
-    const spec = { a: v(d.a), b: v(d.b), ext: (d.Ext || []).map(([p, q]) => [v(p), v(q)]) };
+    const ext = (d.Ext || []).map(([p, q]) => [v(p), v(q)]);
+    let spec = { a: v(d.a), b: v(d.b), ext };
     if (d.Path) { spec.path = d.Path.map(v); spec.arrows = d.Kind === 'radial' || d.Kind === 'diameter' ? 'end' : 'both'; }
-    this.dimension.set(spec, label);
+    else if (d.Kind === 'linear' && ext.length === 2) spec = this.clearOfPart(ext[0][0], ext[1][0], spec.a, spec.b) || spec;
+    this.dimension.put(key, spec, label);
+  }
+
+  hideModelDimension(key) { this.dimension.remove(key); }
+  modelDimensions() { return this.dimension.keys(); }
+
+  // A linear dimension between measured points p0 and p1 whose line SolidWorks draws through a and b: the side it
+  // stands off to (n, from the points towards the line), where SolidWorks has it, and how far the part reaches
+  // that way along the stretch the dimension spans (so the line can be moved out past it).
+  clearOfPart(p0, p1, a, b) {
+    const u = p1.clone().sub(p0);
+    const len = u.length();
+    if (len < 1e-6) return null;
+    u.normalize();
+    const flat = w => w.addScaledVector(u, -w.dot(u));
+    let n = flat(a.clone().sub(p0));
+    if (n.length() < 1e-3 * len) {
+      // SolidWorks has it right on the points: stand off away from the middle of the part.
+      const box = this.modelBox;
+      n = box && !box.isEmpty() ? flat(p0.clone().add(p1).multiplyScalar(0.5).sub(box.getCenter(new THREE.Vector3()))) : new THREE.Vector3();
+      if (n.length() < 1e-6) n = flat(new THREE.Vector3(0, 1, 0));
+      if (n.length() < 1e-6) n = flat(new THREE.Vector3(1, 0, 0));
+    }
+    n.normalize();
+    const offset = a.clone().sub(p0).dot(n);
+    // The part's furthest point along n, among the vertices between the two points (a little beyond them).
+    const lo = -0.05 * len, hi = 1.05 * len;
+    let clear = Math.max(0, p1.clone().sub(p0).dot(n));
+    const w = new THREE.Vector3();
+    for (const node of this.components || []) {
+      node.updateMatrixWorld();
+      for (const h of node.children) for (const m of h.children) {
+        if (!m.isMesh || m.userData.cap) continue;
+        const pos = m.geometry.attributes.position, mat = m.matrixWorld;
+        for (let i = 0; i < pos.count; i++) {
+          w.fromBufferAttribute(pos, i).applyMatrix4(mat).sub(p0);
+          const along = w.dot(u);
+          if (along < lo || along > hi) continue;
+          const out = w.dot(n);
+          if (out > clear) clear = out;
+        }
+      }
+    }
+    return { p0: p0.clone(), p1: p1.clone(), n, offset, clear };
   }
 
   // --- Views -----------------------------------------------------------------------------------

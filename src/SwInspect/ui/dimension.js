@@ -1,29 +1,29 @@
-// The dimension shown for the parameter being edited, drawn like a drawing dimension: the two measured
-// edges picked out, extension lines, a dimension line with arrowheads, and the value beside it (never on
-// top of it). Widths and arrowheads are sized in screen pixels, so it reads the same at any zoom. When
-// the dimension is too short to read in the main view, a magnified detail view of it opens in a corner,
-// like a detail view on a drawing.
+// Dimensions shown on the model, drawn like drawing dimensions in the app's ink: the measured edges picked out,
+// extension lines with a small gap at the part, a thin dimension line with slim arrowheads, and the value beside
+// it (never on top of it). Several can be shown at once (one per "Show dimension" switch). Widths, arrowheads and
+// the clearance from the part are in screen pixels, so they read the same at any zoom. A linear dimension stands
+// clear of the part, out past its furthest point along the extension lines. When a single dimension is shown and
+// it's too short to read in the main view, a magnified detail view of it opens in a corner.
 import * as THREE from 'three';
 import { hex } from './theme.js';
 
-const PX = { line: 2, ext: 1.25, feature: 3.5, halo: 1.6, arrow: 13, arrowHalf: 4.5, overshoot: 7, label: 8 };
-const COLOUR = { dim: 0x3a8be0, feature: 0xd49a2e, halo: 0xffffff };   // sky, sun, and the sheet behind them
+const PX = { line: 1.25, ext: 1, feature: 2.5, halo: 1.5, arrow: 10, arrowHalf: 3.2, overshoot: 6, gap: 3, clear: 44, label: 8 };
 const DETAIL_BELOW = 0.3;   // detail view when the dimension spans less than this share of the view width
 
 export class DimensionOverlay {
   constructor(viewer) {
     this.viewer = viewer;
-    this.halo = new Strokes(COLOUR.halo, 0.7, 30);
-    this.feature = new Strokes(COLOUR.feature, 1, 31);
-    this.line = new Strokes(COLOUR.dim, 1, 32);
+    this.halo = new Strokes(0xffffff, 0.85, 30);
+    this.feature = new Strokes(0x0b0b0c, 1, 31);
+    this.line = new Strokes(0x0b0b0c, 0.9, 32);
     this.group = new THREE.Group();
     this.group.add(this.halo.mesh, this.feature.mesh, this.line.mesh);
     this.group.visible = false;
     viewer.dims.add(this.group);
     this.enabled = true;   // the view selector turns the detail view off while it's open
+    this.items = new Map();   // key -> { spec, label, html }
 
     const el = viewer.el;
-    this.label = element('div', 'dim-label', el);
     this.detail = element('div', 'detail', el);
     this.canvas = element('canvas', '', this.detail);
     element('div', 'detail-title', this.detail).textContent = 'Detail';
@@ -31,58 +31,83 @@ export class DimensionOverlay {
     this.ctx = this.canvas.getContext('2d');
     this.camera = new THREE.PerspectiveCamera(viewer.camera.fov, 1, 10, 200000);
     this.corner = null;
-    this.hide();
+    this.detail.hidden = true;
   }
 
-  // Lines in sky, the measured edges in sun, and a halo in the colour of the sheet so they read on any model.
+  // Ink lines with a halo in the colour of the sheet, so they read on any model in either theme.
   applyTheme() {
     this.halo.mesh.material.color.setHex(hex('--bg'));
-    this.line.mesh.material.color.setHex(hex('--sky'));
-    this.feature.mesh.material.color.setHex(hex('--sun'));
+    this.line.mesh.material.color.setHex(hex('--ink'));
+    this.feature.mesh.material.color.setHex(hex('--ink'));
   }
 
-  // spec: { a, b: ends of the dimension line; ext: [[feature point, a or b]]; features: [[p, q]] edges;
-  // optional path: the dimension line when it isn't straight (an angle's arc, a radius's leader from a to b),
-  // arrows: 'both' (default) or 'end' (a leader points at b only) }.
-  set(spec, html) {
-    this.spec = { features: [], ext: [], ...spec };
-    spec = this.spec;
+  // spec: either { a, b: ends of the dimension line; ext: [[feature point, a or b]] } or, for a linear dimension
+  // that stands clear of the part, { p0, p1: measured points; n: unit direction from them to the dimension line;
+  // offset: where SolidWorks puts the line (mm along n from p0); clear: the part's furthest point along n (mm from p0) }.
+  // Both may have features: [[p, q]] edges, and path: the dimension line when it isn't straight (an angle's arc, a
+  // radius's leader from a to b) with arrows: 'both' (default) or 'end' (a leader points at b only).
+  put(key, spec, html) {
+    let item = this.items.get(key);
+    if (!item) {
+      item = { label: element('div', 'dim-label', this.viewer.el) };
+      this.items.set(key, item);
+    }
+    item.spec = { features: [], ext: [], ...spec };
+    item.html = html;
+    item.label.innerHTML = html;
+    const s = item.spec;
+    const pts = s.p0 ? [s.p0, s.p1, s.p0.clone().addScaledVector(s.n, Math.max(s.offset, s.clear) * 1.15 + 20)] : [s.a, s.b, ...s.ext.flat(), ...(s.path || [])];
+    const box = new THREE.Box3().setFromPoints(pts), size = box.getSize(new THREE.Vector3());
+    item.region = box.expandByScalar(Math.max(size.x, size.y) * 0.35 + 120);
     this.group.visible = true;
-    this.label.innerHTML = this.detailLabel.innerHTML = html;
-    const box = new THREE.Box3().setFromPoints([spec.a, spec.b, ...spec.ext.flat(), ...(spec.path || [])]);
-    const size = box.getSize(new THREE.Vector3());
-    this.region = box.expandByScalar(Math.max(size.x, size.y) * 0.35 + 120);
+  }
+
+  remove(key) {
+    const item = this.items.get(key);
+    if (!item) return;
+    item.label.remove();
+    this.items.delete(key);
+    if (!this.items.size) { this.group.visible = false; this.detail.hidden = true; }
+  }
+
+  has(key) { return this.items.has(key); }
+  keys() { return [...this.items.keys()]; }
+
+  // One dimension on its own (the skirt configurator's).
+  set(spec, html) {
+    for (const k of this.keys()) if (k !== '_') this.remove(k);
+    this.put('_', spec, html);
   }
 
   clear() {
-    this.spec = null;
-    this.group.visible = false;
-    this.hide();
+    for (const k of this.keys()) this.remove(k);
   }
 
-  hide() {
-    this.label.hidden = this.detail.hidden = true;
-  }
-
-  // Called every frame before the main render. Renders the detail view first (it borrows the main
-  // canvas, then copies the picture out), then lays the dimension out for the main camera.
+  // Called every frame before the main render. Renders the detail view first (it borrows the main canvas, then
+  // copies the picture out), then lays the dimensions out for the main camera.
   frame() {
-    if (!this.spec) return;
+    if (!this.items.size) return;
     const v = this.viewer, W = v.el.clientWidth, H = v.el.clientHeight;
-    const pa = screen(this.spec.a, v.camera, W, H), pb = screen(this.spec.b, v.camera, W, H);
-    const short = Math.hypot(pa.x - pb.x, pa.y - pb.y) < DETAIL_BELOW * W;
-    const detail = this.enabled && short && W > 520 && H > 360;
-    if (detail) this.renderDetail(W, H);
+    const only = this.items.size === 1 ? [...this.items.values()][0] : null;
+    let detail = false;
+    if (only && this.enabled && W > 520 && H > 360) {
+      const r = resolve(only.spec, v.camera, H);
+      const pa = screen(r.a, v.camera, W, H), pb = screen(r.b, v.camera, W, H);
+      detail = Math.hypot(pa.x - pb.x, pa.y - pb.y) < DETAIL_BELOW * W;
+    }
+    if (detail) this.renderDetail(only, W, H);
     this.detail.hidden = !detail;
-    this.label.hidden = detail;
-    this.draw(v.camera, H);
-    if (!detail) this.place(this.label, v.camera, W, H);
+    const shown = this.draw(v.camera, H, [...this.items.values()]);
+    for (const [item, r] of shown) {
+      if (detail) item.label.hidden = true;
+      else this.place(item.label, r, v.camera, W, H);
+    }
   }
 
-  renderDetail(W, H) {
+  renderDetail(item, W, H) {
     const v = this.viewer, r = v.renderer, dpr = r.getPixelRatio();
     // Where the dimension is in the main view.
-    const pts = boxCorners(this.region).map(p => screen(p, v.camera, W, H));
+    const pts = boxCorners(item.region).map(p => screen(p, v.camera, W, H));
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const rad = Math.max(24, Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.55);
@@ -113,13 +138,13 @@ export class DimensionOverlay {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const dir = v.camera.position.clone().sub(v.controls.target).normalize();
-    const s = v.framing(this.region, dir, v.camera.up.clone(), 1, cam.aspect);
+    const s = v.framing(item.region, dir, v.camera.up.clone(), 1, cam.aspect);
     cam.position.copy(s.position);
     cam.up.copy(s.up);
     cam.lookAt(s.target);
     cam.updateMatrixWorld();
 
-    this.draw(cam, h);
+    const [[, res]] = this.draw(cam, h, [item]);
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
@@ -129,12 +154,13 @@ export class DimensionOverlay {
     this.ctx.drawImage(src, 0, src.height - this.canvas.height, this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
     r.setScissorTest(false);
     r.setViewport(0, 0, W, H);
-    this.place(this.detailLabel, cam, w, h);
+    this.detailLabel.innerHTML = item.html;
+    this.place(this.detailLabel, res, cam, w, h);
   }
 
-  // Builds the strokes for one camera (heightPx: height of the view it renders into).
-  draw(camera, heightPx) {
-    const { a, b, ext, features } = this.spec;
+  // Builds the strokes of these dimensions for one camera (heightPx: height of the view it renders into).
+  // Returns each item with its dimension as laid out for that camera.
+  draw(camera, heightPx, items) {
     camera.updateMatrixWorld();
     const eye = camera.position, fwd = camera.getWorldDirection(new THREE.Vector3());
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
@@ -161,43 +187,47 @@ export class DimensionOverlay {
       this.halo.tri(ht, hb.clone().addScaledVector(side, hw), hb.clone().addScaledVector(side, -hw));
     };
 
-    for (const [p, q] of features) stroke(p, q, PX.feature, this.feature);
-    for (const [from, to] of ext) {
-      const d = to.clone().sub(from);
-      if (d.length() < 1) continue;
-      stroke(from, to.clone().addScaledVector(d.normalize(), PX.overshoot * mmPerPx(to)), PX.ext, this.line);
-    }
-    if (this.spec.path) {
-      // A bent dimension line: strokes along it, arrowheads pointing along its ends.
-      const path = this.spec.path;
-      for (let i = 1; i < path.length; i++) stroke(path[i - 1], path[i], PX.line, this.line);
-      const n = path.length;
-      if (n >= 2) {
-        arrow(path[n - 1], path[n - 1].clone().sub(path[n - 2]).normalize());
-        if (this.spec.arrows !== 'end') arrow(path[0], path[0].clone().sub(path[1]).normalize());
+    const out = [];
+    for (const item of items) {
+      const r = resolve(item.spec, camera, heightPx, mmPerPx);
+      out.push([item, r]);
+      for (const [p, q] of r.features) stroke(p, q, PX.feature, this.feature);
+      for (const [from, to] of r.ext) {
+        const d = to.clone().sub(from);
+        if (d.length() < 1) continue;
+        stroke(from, to.clone().addScaledVector(d.normalize(), PX.overshoot * mmPerPx(to)), PX.ext, this.line);
       }
-      [this.halo, this.feature, this.line].forEach(s => s.commit());
-      return;
-    }
-    // Arrows inside the extension lines when there's room, outside pointing in when there isn't.
-    const u = b.clone().sub(a).normalize();
-    const lenPx = a.distanceTo(b) / mmPerPx(a.clone().add(b).multiplyScalar(0.5));
-    if (lenPx > 2 * PX.arrow + 14) {
-      stroke(a, b, PX.line, this.line);
-      arrow(a, u.clone().negate());
-      arrow(b, u);
-    } else {
-      const reach = PX.arrow + 14;
-      stroke(a.clone().addScaledVector(u, -reach * mmPerPx(a)), b.clone().addScaledVector(u, reach * mmPerPx(b)), PX.line, this.line);
-      arrow(a, u);
-      arrow(b, u.clone().negate());
+      if (r.path) {
+        // A bent dimension line: strokes along it, arrowheads pointing along its ends.
+        const path = r.path, n = path.length;
+        for (let i = 1; i < n; i++) stroke(path[i - 1], path[i], PX.line, this.line);
+        if (n >= 2) {
+          arrow(path[n - 1], path[n - 1].clone().sub(path[n - 2]).normalize());
+          if (r.arrows !== 'end') arrow(path[0], path[0].clone().sub(path[1]).normalize());
+        }
+        continue;
+      }
+      // Arrows inside the extension lines when there's room, outside pointing in when there isn't.
+      const { a, b } = r, u = b.clone().sub(a).normalize();
+      const lenPx = a.distanceTo(b) / mmPerPx(a.clone().add(b).multiplyScalar(0.5));
+      if (lenPx > 2 * PX.arrow + 14) {
+        stroke(a, b, PX.line, this.line);
+        arrow(a, u.clone().negate());
+        arrow(b, u);
+      } else {
+        const reach = PX.arrow + 14;
+        stroke(a.clone().addScaledVector(u, -reach * mmPerPx(a)), b.clone().addScaledVector(u, reach * mmPerPx(b)), PX.line, this.line);
+        arrow(a, u);
+        arrow(b, u.clone().negate());
+      }
     }
     [this.halo, this.feature, this.line].forEach(s => s.commit());
+    return out;
   }
 
   // The value sits just past the dimension line, on the side away from the measured features.
-  place(el, camera, W, H) {
-    const { a, b, ext, path, arrows } = this.spec;
+  place(el, r, camera, W, H) {
+    const { a, b, ext, path, arrows } = r;
     if (path && arrows === 'end') {
       // A leader: the value sits at its tail, away from the arrow.
       const pa = screen(a, camera, W, H), pb = screen(b, camera, W, H);
@@ -231,10 +261,33 @@ export class DimensionOverlay {
   }
 }
 
+// A dimension laid out for one camera. A linear dimension that stands clear of the part goes out past the part's
+// furthest point by PX.clear pixels (or where SolidWorks has it, if that is further out); its extension lines start
+// PX.gap pixels off the measured points.
+function resolve(spec, camera, heightPx, mmPerPx) {
+  if (!spec.p0) return spec;
+  if (!mmPerPx) {
+    const eye = camera.position, fwd = camera.getWorldDirection(new THREE.Vector3());
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    mmPerPx = p => (2 * Math.max(p.clone().sub(eye).dot(fwd), 1) * tan) / heightPx;
+  }
+  const { p0, p1, n } = spec;
+  const mid = p0.clone().add(p1).multiplyScalar(0.5).addScaledVector(n, spec.clear);
+  const k = mmPerPx(mid);
+  const D = Math.max(spec.offset, spec.clear + PX.clear * k);
+  const d1 = p1.clone().sub(p0).dot(n);
+  const a = p0.clone().addScaledVector(n, D), b = p1.clone().addScaledVector(n, D - d1);
+  const gap = PX.gap * k;
+  return {
+    a, b, features: spec.features,
+    ext: [[p0.clone().addScaledVector(n, gap), a], [p1.clone().addScaledVector(n, gap), b]],
+  };
+}
+
 // A batch of flat triangles (ribbons and arrowheads) rewritten every frame; always drawn on top.
 class Strokes {
   constructor(colour, opacity, order) {
-    this.capacity = 512;   // triangles
+    this.capacity = 2048;   // triangles
     this.positions = new Float32Array(this.capacity * 9);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));

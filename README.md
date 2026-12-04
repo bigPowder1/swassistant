@@ -57,7 +57,7 @@ and settings.
 2. **Parameters**: click *Add a parameter*, pick a dimension or global variable, and give it a name and limits.
    Add rules in plain words, optionally with a check like `Width - 2*Wall >= 20`.
 3. Drag a slider or type a value. The 3D view previews the change (a hidden copy is rebuilt; your model isn't
-   touched). Hover a parameter to see its dimension on the model.
+   touched). Turn on a parameter's *Show dimension* switch to see its dimension on the model.
 4. Click **Push to SolidWorks** to change the real model. **Undo** puts it back. Save in SolidWorks when you're happy.
 5. **Connect your AI** (bottom of the sidebar):
    - **ChatGPT**: sign in with your ChatGPT account in the browser, then chat in the *Chat* tab.

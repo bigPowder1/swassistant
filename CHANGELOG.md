@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Live preview keeps the model's features: while you change a value, the 3D view still shows every feature as its
+  own layer (with its outlines, colours and Layers settings), instead of turning the part into one plain body
+  until you push. Previews are also quicker to build.
+- Dimensions have a **Show dimension** switch on each parameter instead of popping up when you hover. Turn on as
+  many as you like; SwAssistant remembers them for each model. They're drawn in the app's own style, stand clear
+  of the part so they're easy to read, and follow the preview as you change values.
+- The logo cube is frosted glass and turns as a whole to point its corner at the pointer. The cube in the 3D view
+  spins while a model is loading.
+
 ## 0.1.0-beta.2
 
 - SwAssistant updates itself, like a normal app: a new version downloads in the background (checked against its

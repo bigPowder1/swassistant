@@ -72,15 +72,74 @@ namespace SwInspect
             return new { path, components = 1, meshes = 1 };
         }
 
-        // A part's whole tessellation in two calls (milliseconds, where reading it face by face takes seconds):
-        // for live previews, which then lack the face table (feature colours and face picking).
+        // A part's whole tessellation in two calls (milliseconds, where reading it face by face takes seconds), for
+        // live previews. The triangle strips come face by face, in the order of the bodies' faces, so each triangle
+        // keeps its face's index (`faces`) without asking SolidWorks about any face. The face table itself (owning
+        // feature, colour) isn't read: the 3D view borrows it from the model it already has, when `faceCount` matches.
         public static object QuickMesh(PartDoc part)
+        {
+            string colour = ColourOf(part as ModelDoc2) ?? "#C8C8C8";
+            if (part.GetTessTriStrips(true) is float[] strips && part.GetTessTriStripNorms() is float[] strip
+                && strip.Length == strips.Length && FromStrips(strips, strip, out var p, out var n, out var f, out int faceCount))
+                return new
+                {
+                    triangleCount = f.Count, faceCount,
+                    groups = new[] { new { body = "", colour, opacity = (double?)null, positions = B64(p), normals = B64(n), faces = B64(f) } },
+                    faces = (object)null,
+                };
+            return QuickMeshPlain(part, colour);
+        }
+
+        // Strips as SolidWorks gives them, every count stored as an int in a float's bits:
+        // [faces, total strips, total floats], then for each face [strips, vertices in each strip..., x y z...].
+        // The normals array has the same layout. Each triangle is wound to face along its vertices' normals.
+        static bool FromStrips(float[] s, float[] nm, out List<float> pos, out List<float> nrm, out List<int> face, out int faceCount)
+        {
+            pos = new List<float>(); nrm = new List<float>(); face = new List<int>();
+            int Int(int k) => BitConverter.ToInt32(BitConverter.GetBytes(s[k]), 0);
+            faceCount = s.Length >= 3 ? Int(0) : -1;
+            if (faceCount < 0 || faceCount > s.Length) return false;
+            int at = 3;
+            for (int fi = 0; fi < faceCount; fi++)
+            {
+                if (at >= s.Length) return false;
+                int count = Int(at);
+                if (count < 0 || at + 1 + count > s.Length) return false;
+                var sizes = new int[count];
+                for (int k = 0; k < count; k++) sizes[k] = Int(at + 1 + k);
+                at += 1 + count;
+                foreach (int m in sizes)
+                {
+                    if (m < 0 || at + 3 * m > s.Length) return false;
+                    for (int k = 0; k + 2 < m; k++)
+                    {
+                        int i0 = at + 3 * k, i1 = i0 + 3, i2 = i1 + 3;
+                        // Geometric normal against the vertices' normals: flip the triangle if they disagree.
+                        double ax = s[i1] - s[i0], ay = s[i1 + 1] - s[i0 + 1], az = s[i1 + 2] - s[i0 + 2];
+                        double bx = s[i2] - s[i0], by = s[i2 + 1] - s[i0 + 1], bz = s[i2 + 2] - s[i0 + 2];
+                        double gx = ay * bz - az * by, gy = az * bx - ax * bz, gz = ax * by - ay * bx;
+                        double sx = nm[i0] + nm[i1] + nm[i2], sy = nm[i0 + 1] + nm[i1 + 1] + nm[i2 + 1], sz = nm[i0 + 2] + nm[i1 + 2] + nm[i2 + 2];
+                        if (gx * sx + gy * sy + gz * sz < 0) { int t = i1; i1 = i2; i2 = t; }
+                        foreach (int i in new[] { i0, i1, i2 })
+                        {
+                            pos.Add(s[i] * 1000f); pos.Add(s[i + 1] * 1000f); pos.Add(s[i + 2] * 1000f);
+                            nrm.Add(nm[i]); nrm.Add(nm[i + 1]); nrm.Add(nm[i + 2]);
+                        }
+                        face.Add(fi);
+                    }
+                    at += 3 * m;
+                }
+            }
+            return at == s.Length;
+        }
+
+        static object QuickMeshPlain(PartDoc part, string colour)
         {
             var tris = (part.GetTessTriangles(true) as float[]) ?? new float[0];
             var norms = (part.GetTessNorms() as float[]) ?? new float[tris.Length];
             var pos = new List<float>(tris.Length);
             foreach (var v in tris) pos.Add(v * 1000f);
-            var group = new { body = "", colour = ColourOf(part as ModelDoc2) ?? "#C8C8C8", opacity = (double?)null, positions = B64(pos), normals = B64(norms.ToList()) };
+            var group = new { body = "", colour, opacity = (double?)null, positions = B64(pos), normals = B64(norms.ToList()) };
             return new { triangleCount = tris.Length / 9, groups = new[] { group }, faces = (object)null };
         }
 

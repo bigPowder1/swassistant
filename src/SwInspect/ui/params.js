@@ -105,6 +105,7 @@ function render() {
   }
   renderRules();
   renderDatums();
+  redrawDims();
   examples(sheet);
   moreGlobals(sheet);
   const at = dlg.open && editing && root.querySelector(`.param[data-key="${CSS.escape(editing)}"]`);
@@ -176,6 +177,7 @@ function rowEl(r) {
     ${r.Description ? `<p class="param-desc">${esc(r.Description)}</p>` : ''}
     ${slide ? `<div class="range-row">${bound(r, 'Min', fmt(slide.lo, 2))}<input type="range" min="${slide.lo}" max="${slide.hi}" step="${slide.step}" value="${st.Value ?? slide.lo}" aria-label="${esc(r.Label)} slider">${bound(r, 'Max', fmt(slide.hi, 2))}</div>`
       : `<div class="range-row is-off">${editable ? bound(r, 'Min') : ''}<input type="range" disabled tabindex="-1" aria-hidden="true">${editable ? bound(r, 'Max') : ''}</div><button class="no-slider" aria-label="${esc(noSliderReason(r, st))}">*${esc(noSliderReason(r, st))}*</button>`}
+    ${hasDim(r) ? `<label class="dim-toggle"><button type="button" class="switch switch--sm" role="switch" aria-checked="${dimsOn().has(r.Key)}"></button>Show dimension</label>` : ''}
     <p class="srow-msg" ${st.Message ? '' : 'hidden'}>${esc(st.Message || '')}</p>
     <div class="srow-apply" hidden><p class="srow-change"></p><p class="fine" hidden>Within every bound and rule</p><button class="btn btn--ghost btn--sm ghost">Revert</button></div>`;
   el.querySelector('.param-label').onclick = () => openRow(r);
@@ -191,12 +193,18 @@ function rowEl(r) {
   });
   el.onmouseenter = () => hover(r, true);
   el.onmouseleave = () => hover(r, false);
-  // While a value is being edited its dimension stays on the model.
-  el.addEventListener('focusin', () => { active = r.Key; showDim(r); warmPreview(r); });
+  const sw = el.querySelector('.dim-toggle .switch');
+  if (sw) sw.onclick = () => {
+    const on = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', on);
+    setDimOn(r.Key, on);
+    if (on) showDim(r); else ctx.viewer.hideModelDimension(r.Key);
+  };
+  // Clicking into the value or its slider starts the hidden copy for the preview (not the switch or the bounds).
+  el.addEventListener('focusin', e => { active = r.Key; if (e.target.matches('.param-value input, input[type=range]')) warmPreview(r); });
   el.addEventListener('focusout', e => {
     if (el.contains(e.relatedTarget)) return;
     if (active === r.Key) active = null;
-    if (hovered !== r.Key) showDim(null);
     idleEnd();
   });
   const input = el.querySelector('.param-value input[type=number]');
@@ -282,32 +290,50 @@ function sliderRange(lo, hi) {
 
 function hover(r, inside) {
   if (inside && r.Source === 'dimension') api('/api/highlight', { id: r.Ref }).catch(() => { });
-  if (inside) { hovered = r.Key; showDim(r); }
-  else { if (hovered === r.Key) hovered = null; showDim(active ? view?.sheet?.Rows.find(x => x.Key === active) : null); }
 }
 
 // --- The dimension on the model -------------------------------------------------------------------
 
-let hovered = null, active = null, dimShown = null, dimAsk = 0;
+let active = null;
+const dimAsk = new Map();     // key -> the newest request for its shape
 const dimCache = new Map();   // key -> shape, for the geometry now shown (cleared when the preview changes)
+const hasDim = r => ['dimension', 'global'].includes(r.Source);
+
+// The rows whose "Show dimension" switch is on, remembered per model.
+const dimStore = () => `swa-dims:${view?.sheet?.ModelPath || view?.sheet?.Model || ''}`;
+function dimsOn() {
+  try { return new Set(JSON.parse(localStorage.getItem(dimStore()) || '[]')); } catch { return new Set(); }
+}
+function setDimOn(key, on) {
+  const set = dimsOn();
+  if (on) set.add(key); else set.delete(key);
+  try { localStorage.setItem(dimStore(), JSON.stringify([...set])); } catch { }
+}
 
 // Draws the row's dimension in the 3D view where SolidWorks places it (a global variable shows the dimension it
-// drives). null clears it.
+// drives), standing clear of the part.
 async function showDim(r) {
-  const ask = ++dimAsk;
-  if (!r || !['dimension', 'global'].includes(r.Source) || !ctx.isModelScene()) { dimShown = null; ctx.viewer.clearDimension(); return; }
-  dimShown = r.Key;
+  const ask = (dimAsk.get(r.Key) || 0) + 1;
+  dimAsk.set(r.Key, ask);
+  if (!hasDim(r) || !ctx.isModelScene()) { ctx.viewer.hideModelDimension(r.Key); return; }
   let d = dimCache.get(r.Key);
   if (!d) {
     try { d = await api('/api/dimension', { key: r.Key }); } catch { d = { found: false }; }
-    if (ask !== dimAsk) return;
+    if (ask !== dimAsk.get(r.Key) || !dimsOn().has(r.Key)) return;
     dimCache.set(r.Key, d);
   }
-  if (!d.found) { ctx.viewer.clearDimension(); return; }
+  if (!d.found) { ctx.viewer.hideModelDimension(r.Key); return; }
   const value = pending.has(r.Key) && !d.via ? pending.get(r.Key) : d.Value;
-  const text = d.Kind === 'radial' ? `R${fmt(value, 3)}` : d.Kind === 'diameter' ? `⌀${fmt(value, 3)}` : d.Unit === 'deg' ? `${fmt(value, 3)}°` : `${fmt(value, 3)} mm`;
-  const name = d.via ? `${esc(d.id)} <small>${text} · set by ${esc(d.via)}</small>` : `${esc(r.Label)} <small>${text}</small>`;
-  ctx.viewer.showModelDimension(d, name);
+  const text = d.Kind === 'radial' ? `R${fmt(value, 3)}` : d.Kind === 'diameter' ? `⌀${fmt(value, 3)}` : d.Unit === 'deg' ? `${fmt(value, 3)}°` : `${fmt(value, 3)}<small>mm</small>`;
+  const name = d.via ? `${esc(d.id)} · set by ${esc(d.via)}` : esc(r.Label);
+  ctx.viewer.showModelDimension(r.Key, d, `<span class="dim-value">${text}</span><span class="dim-name">${name}</span>`);
+}
+
+// Every switched-on dimension, drawn again on the geometry now shown (and the others taken away).
+export function redrawDims() {
+  const on = dimsOn(), rows = view?.sheet?.Rows || [];
+  for (const k of ctx.viewer.modelDimensions()) if (!on.has(k) || !rows.some(r => r.Key === k)) ctx.viewer.hideModelDimension(k);
+  for (const r of rows) if (on.has(r.Key) && hasDim(r)) showDim(r);
 }
 
 // --- Live preview ---------------------------------------------------------------------------------
@@ -368,9 +394,6 @@ async function runPreview() {
   if (m.notShown?.length) notes.push(`Not in the preview: ${m.notShown.join(', ')} (set at the assembly level; you'll see it after the push).`);
   if (m.approximate?.length) notes.push(`${m.approximate.length} equation${m.approximate.length === 1 ? '' : 's'} couldn't be worked out for the preview, so it may differ slightly.`);
   previewStatus(notes.join(' ') || 'The 3D view shows these values. SolidWorks is unchanged until you push.', broken.length > 0);
-  // The dimension being looked at follows the new geometry.
-  const r = view?.sheet?.Rows.find(x => x.Key === (active || hovered));
-  if (r) showDim(r);
 }
 
 // Back to the model as it is in SolidWorks; the hidden copy is closed. keepView: a push is about to replace it.
@@ -382,8 +405,7 @@ async function endPreview(keepView = false) {
   dimCache.clear();
   // After a push the preview stays until the model is read again from SolidWorks (main.js does that).
   if (!keepView) await ctx.showPreview(null);
-  const r = view?.sheet?.Rows.find(x => x.Key === (active || hovered));
-  if (r) showDim(r);
+  redrawDims();
 }
 
 function previewStatus(text, bad = false) {

@@ -1,7 +1,7 @@
 <Project>
   <!-- Shared by every project. Bump Version for each release; the tag is v$(Version). -->
   <PropertyGroup>
-    <Version>0.1.0-beta.2</Version>
+    <Version>0.1.0-beta.3</Version>
     <Product>SwAssistant</Product>
     <Company>SwAssistant contributors</Company>
     <Copyright>Copyright (c) 2026 bigPowder1 and SwAssistant contributors</Copyright>

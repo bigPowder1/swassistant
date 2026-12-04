@@ -2,16 +2,16 @@
 // 3D view of whatever is open beside the selected panel (parameter sheet or chat).
 import * as THREE from 'three';
 import { $, api, on, startLive, status } from './api.js';
-import { Viewer } from './viewer.js';
+import { Viewer, decode } from './viewer.js';
 import { ViewSelector } from './viewselector.js';
 import { initConnect, openConnect } from './connect.js';
-import { initParams, openDatum, redrawDatums } from './params.js';
+import { initParams, openDatum, redrawDatums, redrawDims } from './params.js';
 import { initChat } from './chat.js';
 import { initStatus, openSees } from './status.js';
 import { initLook, sceneLoaded, lookCommands } from './look.js';
 import { initCmd, addSource } from './cmd.js';
 import { initApp } from './app.js';
-import { cubeSvg, scanCubes, react, sleep } from './cube.js';
+import { cubeSvg, scanCubes, react, sleep, spin } from './cube.js';
 import { toggleTheme, onTheme } from './theme.js';
 
 $('#logo').innerHTML = cubeSvg(28);
@@ -33,9 +33,11 @@ const ui = {
   previewing: false,   // the viewer shows values that aren't in SolidWorks yet
 };
 
-export function loading(text) {
+// The cover over the 3D view; busy: something is on its way (the cube in the middle spins), else a message.
+export function loading(text, busy = true) {
   $('#loading').classList.toggle('hidden', !text);
   if (text) $('#loading-text').textContent = text;
+  spin($('#loading'), !!text && busy);
 }
 
 // The active part or assembly, as it is in SolidWorks.
@@ -62,9 +64,10 @@ async function syncScene(force) {
       markView('iso');   // models open in 3D
       await sceneLoaded();
       redrawDatums();
+      redrawDims();
       loading(null);
     } catch (e) {
-      loading(`Couldn't show the model: ${e.message}`);
+      loading(`Couldn't show the model: ${e.message}`, false);
     }
     return;
   }
@@ -72,7 +75,7 @@ async function syncScene(force) {
   ui.modelKey = null;
   loading(status?.solidworks?.connected === false ? 'SolidWorks isn\'t running. Start it and open a part or assembly, and it appears here.'
     : ui.activeModel?.type === 'drawing' ? 'This is a drawing. Open the part or assembly to see it here.'
-    : 'Open a part or assembly in SolidWorks and it appears here.');
+    : 'Open a part or assembly in SolidWorks and it appears here.', false);
 }
 
 export function setTab(tab, loadScene = true) {
@@ -99,16 +102,57 @@ async function showPreview(scene, note) {
     ui.previewing = false;
     viewer.setScene(ui.realScene, 'model');
   } else {
+    // Preview meshes carry face ids but no face table; they borrow the real model's, so features keep their layers.
+    const real = ui.realScene.meshes, only = Object.values(real).length === 1 ? Object.values(real)[0] : null;
+    const meshes = Object.fromEntries(Object.entries(scene.meshes).map(([k, m]) => [k, withFaceTable(m, real[k] || (scene.partial ? null : only))]));
     const data = scene.partial
-      ? { ...ui.realScene, meshes: { ...ui.realScene.meshes, ...scene.meshes } }
-      : { ...scene, assembly: ui.realScene.assembly };
+      ? { ...ui.realScene, meshes: { ...real, ...meshes } }
+      : { ...scene, meshes, assembly: ui.realScene.assembly };
     ui.previewing = true;
     viewer.setScene(data, 'model');
     previewBadge(note || 'Preview · not in SolidWorks yet');
   }
   await sceneLoaded();
   redrawDatums();
+  redrawDims();
   return true;
+}
+
+// A preview mesh (one group, a face index per triangle) regrouped like the real one: by body and colour, with the
+// real mesh's face table. Only when the face count is the same and every flat face is still flat (the faces
+// are in the same order); otherwise the mesh stays as it came (one body, no layers).
+function withFaceTable(mesh, real) {
+  const table = real?.faces, g = mesh?.groups?.[0];
+  if (!table || mesh.faces || !g?.faces || mesh.groups.length !== 1 || mesh.faceCount !== table.length) return mesh;
+  const pos = decode(g.positions), nrm = decode(g.normals), ids = decode(g.faces, Int32Array);
+  const first = new Map();   // face -> its first triangle's normal
+  for (let t = 0; t < ids.length; t++) {
+    if (table[ids[t]]?.surface !== 'plane') continue;
+    const n = triNormal(pos, t), f = first.get(ids[t]);
+    if (!n) continue;
+    if (!f) first.set(ids[t], n);
+    else if (Math.abs(n[0] * f[0] + n[1] * f[1] + n[2] * f[2]) < 0.995) return mesh;
+  }
+  const opacity = new Map(real.groups.map(r => [`${r.body}|${r.colour}`, r.opacity]));
+  const buckets = new Map();
+  for (let t = 0; t < ids.length; t++) {
+    const face = table[ids[t]], key = `${face.body}|${face.colour || g.colour}`;
+    if (!buckets.has(key)) buckets.set(key, { body: face.body, colour: face.colour || g.colour, tris: [] });
+    buckets.get(key).tris.push(t);
+  }
+  const groups = [...buckets.values()].map(b => {
+    const p = new Float32Array(b.tris.length * 9), n = new Float32Array(b.tris.length * 9), f = new Int32Array(b.tris.length);
+    b.tris.forEach((t, i) => { p.set(pos.subarray(t * 9, t * 9 + 9), i * 9); n.set(nrm.subarray(t * 9, t * 9 + 9), i * 9); f[i] = ids[t]; });
+    return { body: b.body, colour: b.colour, opacity: opacity.get(`${b.body}|${b.colour}`) ?? null, positions: p, normals: n, faces: f };
+  });
+  return { ...mesh, groups, faces: table };
+}
+
+function triNormal(p, t) {
+  const o = t * 9, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2];
+  const bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
+  const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z);
+  return l > 1e-9 ? [x / l, y / l, z / l] : null;
 }
 
 function previewBadge(text) {
@@ -247,7 +291,7 @@ async function start() {
   try {
     await api('/api/status');
   } catch (e) {
-    loading('SwAssistant isn\'t running. Start it again, then reload this page.');
+    loading('SwAssistant isn\'t running. Start it again, then reload this page.', false);
     sleep(true);
     return;
   }
